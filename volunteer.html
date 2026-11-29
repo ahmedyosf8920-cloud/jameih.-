@@ -85,8 +85,9 @@ body.int .wrap{margin:0;padding:8px}body.int .panel{box-shadow:none;border:0;bor
 </section>
 
 <section id="track" class="hidden"><form id="tf" class="grid"><div class="field full"><label class="l">الرقم القومي لمقدم الطلب<i>*</i></label><input id="tnid" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="14 رقمًا"></div>
+<div class="field full"><label class="l">رقم الطلب (ظهر لك عند التسجيل)<i>*</i></label><input id="tcode" type="text" autocomplete="off" dir="ltr" placeholder="VOL-26-XXXXXXXX" style="text-transform:uppercase"></div>
 <div class="full"><button id="tBtn" class="primary" type="submit" style="width:100%">عرض حالة الطلب</button></div></form>
-<div id="tres" class="msg hidden"></div><p class="hint">تظهر حالة الطلب (قبول / رفض / طلب تعديل) والرد المسجل لدى الجمعية عند تطابق الرقم القومي مع طلب محفوظ.</p></section>
+<div id="tres" class="msg hidden"></div><p class="hint">تظهر حالة الطلب (قبول / رفض / طلب تعديل) والرد المسجل لدى الجمعية عند تطابق الرقم القومي مع رقم الطلب. لو ضاع منك رقم الطلب كلّم الجمعية.</p></section>
 </main><div class="foot">جمعية الخير للجميع — بني سويف</div></div>
 
 <script>
@@ -95,7 +96,7 @@ const KEY=(window.JKH_SUPABASE_ANON_KEY||'sb_publishable_LKc8ByQL58bEH674K1f5pA_
 const $=id=>document.getElementById(id);
 let INTERNAL=false;try{INTERNAL=/internal=1/.test(location.search)&&window.parent!==window&&typeof window.parent.addVolunteerFromRequest==='function'}catch(e){}
 if(INTERNAL){document.body.classList.add('int');$('tabs').classList.add('hidden');document.querySelector('.welcome').classList.add('hidden')}
-let EDIT=null,OLD={};
+let EDIT=null,EDIT_CODE='',OLD={};
 function digits(v){return String(v||'').replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(c)%10)).replace(/[^0-9]/g,'')}
 function tab(w){$('apply').classList.toggle('hidden',w!=='apply');$('track').classList.toggle('hidden',w!=='track');$('applyTab').className=w==='apply'?'primary':'secondary';$('trackTab').className=w==='track'?'primary':'secondary'}
 async function rpc(fn,args){let r;try{r=await fetch(BASE+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})}catch(e){throw Error('تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.')}
@@ -119,25 +120,25 @@ function validate(o){let first=null;document.querySelectorAll('#f .field').forEa
 function copyText(t,btn){const ok=()=>{const o=btn.textContent;btn.textContent='تم النسخ';setTimeout(()=>btn.textContent=o,1500)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok,()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){prompt('انسخ الرقم:',t)}a.remove()})}
 function showDone(code,editMsg){const b=$('doneBox');b.innerHTML='';const p=document.createElement('div');p.textContent=editMsg||'تم استلام طلبك بنجاح. شكرًا لرغبتك في التطوع معنا.';b.appendChild(p);
  const c=document.createElement('div');c.className='code';const l=document.createElement('span');l.textContent='رقم الطلب:';const n=document.createElement('b');n.textContent=code;const cp=document.createElement('button');cp.type='button';cp.className='secondary';cp.textContent='نسخ رقم الطلب';cp.onclick=()=>copyText(code,cp);c.append(l,n,cp);b.appendChild(c);
- const h=document.createElement('div');h.className='hint';h.textContent='للمتابعة لاحقًا: افتح تبويب «متابعة طلب سابق» واكتب رقمك القومي لمعرفة القبول أو الرفض أو طلب التعديل.';b.appendChild(h);
+ const h=document.createElement('div');h.className='hint';h.textContent='للمتابعة لاحقًا: افتح تبويب «متابعة طلب سابق» واكتب رقمك القومي ورقم الطلب أعلاه لمعرفة القبول أو الرفض أو طلب التعديل. احتفظ برقم الطلب (صوّره أو انسخه) لأنه لن يظهر مرة أخرى.';b.appendChild(h);
  if(window.LAST_REC&&window.VDocs){const fb=document.createElement('button');fb.type='button';fb.className='primary';fb.style.cssText='margin:10px 0 0;display:block;width:100%';fb.textContent='📄 استمارة التسجيل جاهزة — تحميل PDF أو مشاركة كصورة';fb.onclick=()=>VDocs.open(window.LAST_REC,'form');b.appendChild(fb)}
- const t=document.createElement('button');t.type='button';t.className='secondary';t.style.marginTop='10px';t.textContent='متابعة الطلب الآن';t.onclick=()=>{$('tnid').value=$('f').dataset.nid||'';tab('track')};b.appendChild(t);
+ const t=document.createElement('button');t.type='button';t.className='secondary';t.style.marginTop='10px';t.textContent='متابعة الطلب الآن';t.onclick=()=>{$('tnid').value=$('f').dataset.nid||'';$('tcode').value=code;tab('track')};b.appendChild(t);
  $('f').classList.add('hidden');b.classList.remove('hidden');b.scrollIntoView({behavior:'smooth'})}
 $('applyTab').addEventListener('click',()=>{if(!EDIT){$('doneBox').classList.add('hidden');$('f').classList.remove('hidden')}});
 $('f').addEventListener('submit',async e=>{e.preventDefault();const o=collect();if(!validate(o))return;const b=$('sendBtn');b.disabled=true;b.textContent='جارٍ الإرسال…';
  try{ for(const k of['id_front','id_back']){const f=$(k).files[0];o[k]=f?await upload(f):(OLD[k]||'')}
   if(INTERNAL){const r=await window.parent.addVolunteerFromRequest({code:'INT-'+Date.now().toString(36).toUpperCase(),payload:o,status:'مقبول'});$('f').dataset.nid=o.national_id;resetForm();if(r&&r.exists){alert('هذا المتطوع مسجل من قبل (نفس الرقم القومي).')}else{alert('تم تسجيل المتطوع في قائمة المتطوعين.');try{window.parent.closeVolForm()}catch(e){}}return}
-  let code;if(EDIT){const r=await rpc('volunteer_resubmit',{p_nid:EDIT,p_payload:o});code=r.code}else{const r=await rpc('volunteer_submit',{p_payload:o});code=r.code}
-  $('f').dataset.nid=o.national_id;window.LAST_REC={code:code,payload:o,created_at:new Date().toISOString(),status:'تحت المراجعة'};const wasEdit=!!EDIT;EDIT=null;OLD={};$('editBanner').classList.add('hidden');resetForm();showDone(code,wasEdit?'تم إرسال التعديل وإعادة طلبك للمراجعة.':null)}
+  let code;if(EDIT){const r=await rpc('volunteer_resubmit',{p_nid:EDIT,p_code:EDIT_CODE,p_payload:o});code=r.code}else{const r=await rpc('volunteer_submit',{p_payload:o});code=r.code}
+  $('f').dataset.nid=o.national_id;window.LAST_REC={code:code,payload:o,created_at:new Date().toISOString(),status:'تحت المراجعة'};const wasEdit=!!EDIT;EDIT=null;EDIT_CODE='';OLD={};$('editBanner').classList.add('hidden');resetForm();showDone(code,wasEdit?'تم إرسال التعديل وإعادة طلبك للمراجعة.':null)}
  catch(err){alert('لم يتم الإرسال: '+err.message)}finally{b.disabled=false;b.textContent='إرسال'}});
 const ST={'مقبول':['b-ok','تم قبول طلبك'],'مرفوض':['b-no','لم يتم قبول الطلب'],'مطلوب تعديل':['b-ed','مطلوب تعديل بعض البيانات'],'تحت المراجعة':['b-wait','طلبك قيد المراجعة']};
 $('tf').addEventListener('submit',async e=>{e.preventDefault();const b=$('tBtn'),box=$('tres');b.disabled=true;box.className='msg hidden';
- try{const nid=digits($('tnid').value);if(nid.length!==14)throw Error('اكتب الرقم القومي المكوّن من 14 رقمًا.');const r=await rpc('volunteer_track',{p_nid:nid});if(!r.found)throw Error('لا يوجد طلب مسجل بهذا الرقم القومي.');
+ try{const nid=digits($('tnid').value);if(nid.length!==14)throw Error('اكتب الرقم القومي المكوّن من 14 رقمًا.');const tc=($('tcode').value||'').trim().toUpperCase();if(tc.length<6)throw Error('اكتب رقم الطلب الذي ظهر لك عند التسجيل.');const r=await rpc('volunteer_track',{p_nid:nid,p_code:tc});if(r.needs_code)throw Error('حدّث الصفحة (Ctrl+F5) ثم أعد المحاولة.');if(!r.found)throw Error('لا يوجد طلب بهذا الرقم القومي ورقم الطلب. تأكد من البيانات.');
   box.innerHTML='';const s=ST[r.status]||['b-wait',r.status];const bd=document.createElement('span');bd.className='badge '+s[0];bd.textContent=s[1];box.appendChild(bd);
   const c=document.createElement('div');c.className='code';const n=document.createElement('b');n.textContent=r.code;const cp=document.createElement('button');cp.type='button';cp.className='secondary';cp.textContent='نسخ رقم الطلب';cp.onclick=()=>copyText(r.code,cp);c.append(document.createTextNode('رقم الطلب: '),n,cp);box.appendChild(c);
   const rp=document.createElement('div');rp.textContent='رد الجمعية: '+(r.reply||'لم يُسجل رد حتى الآن.');box.appendChild(rp);
   if(r.updated_at){const u=document.createElement('div');u.className='hint';u.textContent='آخر تحديث: '+new Date(r.updated_at).toLocaleString('ar-EG');box.appendChild(u)}
-  if(r.status==='مطلوب تعديل'&&r.payload){const eb=document.createElement('button');eb.type='button';eb.className='primary';eb.style.marginTop='10px';eb.textContent='تعديل بياناتي وإعادة الإرسال';eb.onclick=()=>{EDIT=nid;OLD={id_front:r.payload.id_front,id_back:r.payload.id_back};fill(r.payload);if(OLD.id_front)$('h_front').textContent='تم إرفاق صورة سابقة — اختر ملفًا جديدًا فقط إن أردت استبدالها.';if(OLD.id_back)$('h_back').textContent='تم إرفاق صورة سابقة — اختر ملفًا جديدًا فقط إن أردت استبدالها.';
+  if(r.status==='مطلوب تعديل'&&r.payload){const eb=document.createElement('button');eb.type='button';eb.className='primary';eb.style.marginTop='10px';eb.textContent='تعديل بياناتي وإعادة الإرسال';eb.onclick=()=>{EDIT=nid;EDIT_CODE=tc;OLD={id_front:r.payload.id_front,id_back:r.payload.id_back};fill(r.payload);if(OLD.id_front)$('h_front').textContent='تم إرفاق صورة سابقة — اختر ملفًا جديدًا فقط إن أردت استبدالها.';if(OLD.id_back)$('h_back').textContent='تم إرفاق صورة سابقة — اختر ملفًا جديدًا فقط إن أردت استبدالها.';
    const bn=$('editBanner');bn.textContent='تعديل الطلب '+r.code+' — ملاحظة الجمعية: '+(r.reply||'');bn.classList.remove('hidden');$('doneBox').classList.add('hidden');$('f').classList.remove('hidden');tab('apply');window.scrollTo(0,0)};box.appendChild(eb)}
   if(r.status==='مقبول'&&r.payload&&window.VDocs){const rec={code:r.code,status:r.status,payload:r.payload,created_at:r.created_at,updated_at:r.updated_at};
    const cb=document.createElement('button');cb.type='button';cb.className='primary';cb.style.cssText='margin:10px 0 0;display:block;width:100%';cb.textContent='🏅 شهادة قبول العضوية — تحميل PDF أو مشاركة';cb.onclick=()=>VDocs.open(rec,'cert',{send:false});box.appendChild(cb);

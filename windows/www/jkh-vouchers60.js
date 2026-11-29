@@ -29,7 +29,9 @@ function build(x,opt){
       if(opt.wife&&v.wife)ex+='<div class="rw"><span>الزوجة:</span> '+E(v.wife)+'</div>';
       if(opt.phone&&v.phone)ex+='<div class="rw"><span>التليفون:</span> '+E(v.phone)+'</div>';
       var sealBox='<div class="st">'+seal+'</div>';
-      var qrBox=(opt.qr===true&&window.JKHQR)?'<div class="qr">'+JKHQR.svg('JKH|V|'+String(x.id||'').replace(/-/g,'').slice(0,8)+'|'+v.n,{px:80,margin:1})+'</div>':'';
+      var qrCode='JKH|V|'+String(x.id||'').replace(/-/g,'').slice(0,8)+'|'+v.n;
+      var qrText=(opt.qrData===false)?qrCode:('بون '+v.n+' من '+total+' | '+(v.name||'')+(v.no?' | حالة '+v.no:'')+' | '+(x.type||'')+(v.qty?' × '+v.qty:'')+' | '+(x.name||'')+'\n'+qrCode);
+      var qrBox=(opt.qr===true&&window.JKHQR)?'<div class="qr">'+JKHQR.svg(qrText,{px:90,margin:3,level:'L'})+'</div>':'';
       h+='<div class="v'+(stub?' s':'')+'"><div class="main"><div class="hd"><img src="'+E(logo)+'"><div class="org"><b>جمعية الخير للجميع</b><small>بني سويف — المشهرة برقم 2069 لسنة 2018</small></div><span class="pill">بون استلام</span></div>'
        +'<div class="mid"><div class="num"><small>رقم البون</small><b>'+pad(v.n,w)+'</b><small>من '+total+'</small></div>'
        +'<div class="info"><div class="nm">'+E(v.name)+'</div>'
@@ -52,7 +54,7 @@ function build(x,opt){
    +'.pill{background:#1b7a43;color:#fff;font-size:9px;padding:1mm 2.5mm;border-radius:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}'
    +'.mid{display:flex;gap:3mm;align-items:center}.num{border:1.5px solid #1b7a43;border-radius:2mm;padding:1mm 2.5mm;text-align:center;min-width:17mm;line-height:1.1}.num small{display:block;font-size:7px;color:#555}.num b{font-size:20px;color:#1b7a43}'
    +'.info{flex:1;min-width:0}.nm{font-size:13px;font-weight:700;margin-bottom:1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rw{font-size:9px;line-height:1.4}.rw span{color:#555}'
-   +'.bt{display:flex;align-items:flex-end;gap:3mm}.sg{flex:1;text-align:center;font-size:8px;color:#555}.sg i{display:block;border-bottom:1px solid #333;height:9mm;margin-bottom:.5mm}.dt{font-size:8px}.qr{width:15mm;height:15mm;flex:none}.qr svg{width:100%;height:100%}.st{width:16mm;height:16mm}.st svg{width:100%;height:100%}'
+   +'.bt{display:flex;align-items:flex-end;gap:3mm}.sg{flex:1;text-align:center;font-size:8px;color:#555}.sg i{display:block;border-bottom:1px solid #333;height:9mm;margin-bottom:.5mm}.dt{font-size:8px}.qr{width:19mm;height:19mm;flex:none}.qr svg{width:100%;height:100%}.st{width:16mm;height:16mm}.st svg{width:100%;height:100%}'
    +'.bt2{display:flex;align-items:flex-end;justify-content:space-between}'
    +'.v.s .main{padding:2mm 2.5mm}.v.s .num{min-width:14mm;padding:1mm 1.5mm}.v.s .num b{font-size:17px}.v.s .nm{font-size:11px}.v.s .rw{font-size:8px}.v.s .org b{font-size:10px}.v.s .pill{font-size:8px;padding:.8mm 2mm}'
    +'.cut{width:0;border-right:1.5px dashed #333;position:relative}.cut span{position:absolute;top:50%;right:-7px;background:#fff;font-size:12px;transform:translateY(-50%)}'
@@ -75,6 +77,7 @@ function ask(x){
    +'<div style="font-size:13px;margin-bottom:8px">كشف «'+E(x.name)+'» — '+x.rows.length+' حالة، 10 بونات في كل ورقة A4 (8 مع القصاصة)</div>'
    +'<label style="display:block;margin:6px 0"><input type="checkbox" id="v60Seal" checked> طباعة ختم الجمعية على كل بون</label>'
    +'<label style="display:block;margin:6px 0"><input type="checkbox" id="v60Q"> إضافة باركود QR على البون (اختياري — للمسح عند التسليم ومنع الاستلام المكرر)</label>'
+   +'<label style="display:block;margin:6px 0 6px 18px"><input type="checkbox" id="v60QD" checked> يظهر بيانات البون (الاسم والكشف) عند المسح بأي تطبيق</label>'
    +'<label style="display:block;margin:6px 0"><input type="checkbox" id="v60Stub"> قصاصة أرشيف (تفضل مع الجمعية — 8 بونات في الورقة)</label>'
    +'<div style="margin:8px 0 2px;font-size:12px"><b>بيانات تظهر على البون:</b></div>'
    +'<label style="margin-left:10px"><input type="checkbox" id="v60H"> اسم الزوج</label> <label style="margin-left:10px"><input type="checkbox" id="v60W"> اسم الزوجة</label> <label><input type="checkbox" id="v60P"> رقم التليفون</label>'
@@ -87,7 +90,7 @@ function ask(x){
   o.querySelector('#v60Go').onclick=function(){
     var seal=o.querySelector('#v60Seal').checked,only=o.querySelector('input[name=v60M]:checked').value==='pend';
     var rows=only?pend:x.rows.length;if(!rows){if(window.tst)tst('مفيش حالات للطباعة');return}
-    var q=function(i){return o.querySelector(i).checked};var html=build(x,{seal:seal,onlyPending:only,stub:q('#v60Stub'),qr:q('#v60Q'),husband:q('#v60H'),wife:q('#v60W'),phone:q('#v60P')});o.remove();printHtml(html,'بونات '+x.name)}}
+    var q=function(i){return o.querySelector(i).checked};var html=build(x,{seal:seal,onlyPending:only,stub:q('#v60Stub'),qr:q('#v60Q'),qrData:q('#v60QD'),husband:q('#v60H'),wife:q('#v60W'),phone:q('#v60P')});o.remove();printHtml(html,'بونات '+x.name)}}
 function open(id){var x=sheets().find(function(z){return z.id===id});if(x)ask(x)}
 function decorate(){
   var t=document.getElementById('sheetsTable');

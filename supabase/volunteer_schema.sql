@@ -1,5 +1,6 @@
 -- جمعية الخير للجميع | تسجيل المتطوعين (الإصدار 18) — المتابعة بالرقم القومي
 -- نفّذ هذا الملف كاملًا مرة واحدة في Supabase > SQL Editor (آمن لإعادة التنفيذ)
+-- تنبيه: بعد تشغيل sec_v64_volunteer.sql لا تعيد تشغيل هذا الملف (فيه دوال متابعة قديمة بالرقم القومي فقط).
 create extension if not exists pgcrypto;
 
 create table if not exists public.volunteer_applications (
@@ -14,8 +15,6 @@ create table if not exists public.volunteer_applications (
 alter table public.volunteer_applications drop column if exists token;
 alter table public.volunteer_applications enable row level security;
 
-drop function if exists public.volunteer_track(text,text);
-drop function if exists public.volunteer_resubmit(text,text,jsonb);
 
 -- مخزن صور البطاقات (مسارات عشوائية غير قابلة للتخمين)
 insert into storage.buckets (id,name,public) values ('volunteer-docs','volunteer-docs',true)

@@ -1259,7 +1259,8 @@ module.exports = QRCode;
 };
 var C={};function R(n){if(C[n])return C[n].exports;var mod={exports:{}};C[n]=mod;M[n](mod,mod.exports,R);return mod.exports}
 var QRCode=R('index');
-function matrix(text,lvl){var L=QRCode&&R('QRErrorCorrectLevel');var best=null;for(var t=1;t<=40;t++){try{var q=new QRCode(t,(L||{})[lvl||'M']);q.addData(String(text));q.make();best=q;break}catch(e){}}
+function utf8(t){try{return unescape(encodeURIComponent(String(t)))}catch(e){return String(t)}}
+function matrix(text,lvl){text=utf8(text);var L=QRCode&&R('QRErrorCorrectLevel');var best=null;for(var t=1;t<=40;t++){try{var q=new QRCode(t,(L||{})[lvl||'M']);q.addData(String(text));q.make();best=q;break}catch(e){}}
  if(!best)throw new Error('QR: النص أطول من المسموح');var n=best.getModuleCount(),m=[];for(var r=0;r<n;r++){m.push([]);for(var c=0;c<n;c++)m[r].push(best.isDark(r,c))}return m}
 function svg(text,o){o=o||{};var m=matrix(text,o.level),n=m.length,q=o.margin==null?2:o.margin,s=n+q*2,d='';
  for(var r=0;r<n;r++){var run=-1;for(var c=0;c<=n;c++){var on=c<n&&m[r][c];if(on&&run<0)run=c;if(!on&&run>=0){d+='M'+(run+q)+' '+(r+q)+'h'+(c-run)+'v1h-'+(c-run)+'z';run=-1}}}

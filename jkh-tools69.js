@@ -26,39 +26,39 @@ var sid=function(id){return String(id||'').replace(/-/g,'').slice(0,8)};
 var KINDS={cases:{t:'حالة',code:'C',label:'كارنيه مستفيد',num:function(r){return r.no},name:function(r){return r.name},sub:function(r){return ''}},
   volunteers:{t:'متطوع',code:'P',label:'كارنيه متطوع',num:function(r){return r.no},name:function(r){return r.name},sub:function(r){return r.skill||''}},
   memberships:{t:'عضو',code:'M',label:'كارنيه عضوية',num:function(r){return r.no},name:function(r){return r.name},sub:function(r){return r.type||''}}};
-var K={kind:'cases',q:'',sel:{},qr:false};
-function cardsHtml(kind,list,year,withQr){
+var K={kind:'cases',q:'',sel:{},qr:false,data:true};
+function cardsHtml(kind,list,year,withQr,withData){
   var k=KINDS[kind];
   var css='@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#111}.pg{width:210mm;height:297mm;padding:13mm 9mm;display:grid;grid-template-columns:repeat(2,85.6mm);grid-auto-rows:54mm;gap:0 8mm;justify-content:center;align-content:start;page-break-after:always}.pg:last-child{page-break-after:auto}'
    +'.c{width:85.6mm;height:54mm;border:1px solid #16864b;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;margin-bottom:3mm;position:relative}.hd{background:#16864b;color:#fff;display:flex;align-items:center;gap:2mm;padding:1.6mm 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd img{width:8mm;height:8mm;object-fit:contain;background:#fff;border-radius:50%}.hd b{font-size:11px}.hd small{display:block;font-size:7px;opacity:.9}.hd .k{margin-right:auto;font-size:9px;background:#fff;color:#16864b;border-radius:8px;padding:.6mm 2mm;font-weight:700}'
    +'.bd{flex:1;display:flex;align-items:center;gap:3mm;padding:2mm 3mm}.tx{flex:1;min-width:0}.nm{font-size:17px;font-weight:700;line-height:1.25;max-height:12mm;overflow:hidden}.no{margin-top:1.5mm;font-size:11px}.no b{font-size:15px;color:#16864b}.sb{font-size:9px;color:#555;margin-top:1mm}.q{width:24mm;height:24mm;flex:none}.q svg{width:100%;height:100%}.ft{font-size:6.5px;color:#666;text-align:center;border-top:1px dashed #bbb;padding:1mm 2mm}';
   var cards=list.map(function(r){var code='JKH|'+k.code+'|'+sid(r.id);
     return '<div class="c"><div class="hd"><img src="'+E(LOGO())+'"><div><b>'+ORG+'</b><small>بني سويف — المشهرة برقم 2069 لسنة 2018</small></div><span class="k">'+k.t+'</span></div>'
-     +'<div class="bd"><div class="tx"><div class="nm">'+E(k.name(r))+'</div><div class="no">رقم: <b>'+E(k.num(r)||'—')+'</b></div>'+(k.sub(r)?'<div class="sb">'+E(k.sub(r))+'</div>':'')+'</div>'+(withQr&&window.JKHQR?'<div class="q">'+JKHQR.svg(code,{px:110,margin:1})+'</div>':'')+'</div>'
+     +'<div class="bd"><div class="tx"><div class="nm">'+E(k.name(r))+'</div><div class="no">رقم: <b>'+E(k.num(r)||'—')+'</b></div>'+(k.sub(r)?'<div class="sb">'+E(k.sub(r))+'</div>':'')+'</div>'+(withQr&&window.JKHQR?'<div class="q">'+JKHQR.svg(withData===false?code:(k.label+' | '+k.name(r)+' | رقم '+(k.num(r)||'')+'\n'+code),{px:110,margin:3,level:'L'})+'</div>':'')+'</div>'
      +'<div class="ft">'+k.label+' — '+(year||new Date().getFullYear())+' — هذا الكارنيه خاص بحامله ولا يُستخدم لغير صاحبه</div></div>'});
   var pages=[];for(var i=0;i<cards.length;i+=10)pages.push('<div class="pg">'+cards.slice(i,i+10).join('')+'</div>');
   return '<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>'+k.label+'</title><style>'+css+'</style><body>'+(pages.join('')||'<p>لا توجد سجلات</p>')+'</body></html>'}
 function kList(){var q=nz(K.q);return G(K.kind).filter(function(r){return !q||nz([r.name,r.no,r.phone].join(' ')).indexOf(q)>-1})}
 window.renderK69Cards=function(){
   var b=host('k69Cards');if(!b)return;var L=kList(),show=L.slice(0,300),n=Object.keys(K.sel).filter(function(i){return K.sel[i]}).length;
-  b.innerHTML='<div class="card"><h2>🪪 كارنيهات بباركود QR</h2><div class="muted">كارنيه بحجم الكارت (10 في الورقة A4) لكل مستفيد أو متطوع أو عضو. تقدر تضيف باركود QR اختياريًا للتعرف السريع بالمسح (الباركود فيه رمز داخلي فقط، من غير بيانات شخصية).</div>'
-   +'<div class="toolbar"><select id="k69K">'+Object.keys(KINDS).map(function(k){return '<option value="'+k+'"'+(K.kind===k?' selected':'')+'>'+KINDS[k].t+'</option>'}).join('')+'</select><input id="k69Q" placeholder="بحث بالاسم أو الرقم" value="'+E(K.q)+'" style="max-width:220px"><label style="white-space:nowrap"><input type="checkbox" id="k69Q2" style="width:auto" '+(K.qr?'checked':'')+'> إضافة باركود QR (اختياري)</label><button class="secondary" id="k69All">تحديد المعروض</button><button class="secondary" id="k69None">إلغاء التحديد</button><button class="primary" id="k69P">🖨 طباعة '+(n?'المحدد ('+n+')':'كل المطابق ('+L.length+')')+'</button></div>'
+  b.innerHTML='<div class="card"><h2>🪪 كارنيهات بباركود QR</h2><div class="muted">كارنيه بحجم الكارت (10 في الورقة A4) لكل مستفيد أو متطوع أو عضو. تقدر تضيف باركود QR اختياريًا للتعرف السريع بالمسح (بيظهر الاسم والرقم عند المسح بأي تطبيق، وتقدر تلغيه فيبقى رمز فقط).</div>'
+   +'<div class="toolbar"><select id="k69K">'+Object.keys(KINDS).map(function(k){return '<option value="'+k+'"'+(K.kind===k?' selected':'')+'>'+KINDS[k].t+'</option>'}).join('')+'</select><input id="k69Q" placeholder="بحث بالاسم أو الرقم" value="'+E(K.q)+'" style="max-width:220px"><label style="white-space:nowrap"><input type="checkbox" id="k69Q2" style="width:auto" '+(K.qr?'checked':'')+'> إضافة باركود QR (اختياري)</label><label style="white-space:nowrap"><input type="checkbox" id="k69D" style="width:auto" '+(K.data?'checked':'')+'> يظهر الاسم والرقم عند المسح</label><button class="secondary" id="k69All">تحديد المعروض</button><button class="secondary" id="k69None">إلغاء التحديد</button><button class="primary" id="k69P">🖨 طباعة '+(n?'المحدد ('+n+')':'كل المطابق ('+L.length+')')+'</button></div>'
    +(L.length>300?'<div class="notice">معروض أول 300 من '+L.length+' — استخدم البحث أو اطبع «كل المطابق».</div>':'')
    +'<div style="overflow:auto;max-height:55vh"><table><thead><tr><th></th><th>الرقم</th><th>الاسم</th></tr></thead><tbody>'+show.map(function(r){return '<tr><td><input type="checkbox" data-k69="'+r.id+'" '+(K.sel[r.id]?'checked':'')+' style="width:18px;height:18px"></td><td>'+E(r.no||'')+'</td><td>'+E(r.name||'')+'</td></tr>'}).join('')+'</tbody></table></div></div>';
   $('k69K').onchange=function(){K.kind=this.value;K.sel={};window.renderK69Cards()};
   $('k69Q').oninput=function(){K.q=this.value;var p=this.selectionStart;window.renderK69Cards();var e=$('k69Q');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
-  $('k69Q2').onchange=function(){K.qr=this.checked};
+  $('k69Q2').onchange=function(){K.qr=this.checked};$('k69D').onchange=function(){K.data=this.checked};
   $('k69All').onclick=function(){show.forEach(function(r){K.sel[r.id]=true});window.renderK69Cards()};
   $('k69None').onclick=function(){K.sel={};window.renderK69Cards()};
   b.querySelectorAll('[data-k69]').forEach(function(c){c.onchange=function(){K.sel[c.dataset.k69]=c.checked;var m=Object.keys(K.sel).filter(function(i){return K.sel[i]}).length;$('k69P').textContent='🖨 طباعة '+(m?'المحدد ('+m+')':'كل المطابق ('+L.length+')')}});
   $('k69P').onclick=function(){var ids=Object.keys(K.sel).filter(function(i){return K.sel[i]});var list=ids.length?G(K.kind).filter(function(r){return K.sel[r.id]}):L;
-    if(!list.length)return alert('لا توجد سجلات');if(list.length>200&&!confirm('سيتم طباعة '+list.length+' كارنيه ('+Math.ceil(list.length/10)+' ورقة). متابعة؟'))return;printHtml(cardsHtml(K.kind,list,null,K.qr),KINDS[K.kind].label)};
+    if(!list.length)return alert('لا توجد سجلات');if(list.length>200&&!confirm('سيتم طباعة '+list.length+' كارنيه ('+Math.ceil(list.length/10)+' ورقة). متابعة؟'))return;printHtml(cardsHtml(K.kind,list,null,K.qr,K.data),KINDS[K.kind].label)};
 };
 
 /* ============ مسح الباركود ============ */
 function findByPrefix(arr,p){return arr.find(function(r){return sid(r.id)===p})}
 function lookup(code){
-  code=String(code||'').trim();var m=code.match(/^JKH\|([A-Z])\|([0-9a-fA-F]{8})(?:\|(\d+))?$/);
+  code=String(code||'').trim();var m=code.match(/JKH\|([A-Z])\|([0-9a-fA-F]{8})(?:\|(\d+))?/);
   if(!m)return {ok:false,msg:'الكود غير معروف: '+code};
   var t=m[1],p=m[2].toLowerCase(),n=m[3];
   if(t==='V'){var sh=(X().sheets||[]).find(function(s){return sid(s.id)===p});if(!sh)return {ok:false,msg:'بون غير موجود (الكشف اتحذف أو مش على الجهاز ده)'};
