@@ -109,5 +109,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.JKHDocs = { resolve: resolve, upload: upload, parse: parse };
+  window.JKHDocs = { resolve: resolve, upload: upload, parse: parse, call: call };
 })();

@@ -3,7 +3,7 @@
 from pathlib import Path
 import hashlib, json, shutil, subprocess, sys
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ['index.html','children-registry-v48.js','jkh-programs-v49.js','jkh-integrated-v50.js','jkh-fin51.js','jkh-fin52.js','jkh-fin53.js','jkh-delivery56.js','jkh-papers59.js','jkh-vouchers60.js','jkh-skin54.js','jkh-finance.js','jkh-docs.js','jkh-case-docs.js','jkh-look.js','jkh-v30.js','jkh-vdocs.js','vdoc-assets.js','config.js','sw.js','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','version.txt']
+ASSETS = ['index.html','children-registry-v48.js','jkh-programs-v49.js','jkh-integrated-v50.js','jkh-fin51.js','jkh-fin52.js','jkh-fin53.js','jkh-delivery56.js','jkh-papers59.js','jkh-vouchers60.js','jkh-aid66.js','jkh-donor67.js','jkh-mgmt68.js','jkh-qr69.js','jkh-tools69.js','jkh-field72.js','jkh-chat73.js','jkh-people73.js','jkh-skin54.js','jkh-finance.js','jkh-docs.js','jkh-case-docs.js','jkh-look.js','jkh-v30.js','jkh-vdocs.js','vdoc-assets.js','config.js','sw.js','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','version.txt']
 PLATFORMS = ['windows/www','2_android/android/www','2_android/android/app/src/main/assets/www']
 errors=[]; notes=[]
 for rel in PLATFORMS:
@@ -18,7 +18,7 @@ for rel in PLATFORMS:
         if hashlib.sha256(src.read_bytes()).digest()!=hashlib.sha256(dst.read_bytes()).digest():
             errors.append(f'اختلاف نسخة الملف: {rel}/{name}')
 # Syntax-check first-party JavaScript (skip inline scripts and external libraries).
-js_files=[ROOT/n for n in ['jkh-delivery56.js','jkh-papers59.js','jkh-vouchers60.js','children-registry-v48.js','jkh-programs-v49.js','jkh-integrated-v50.js','jkh-fin51.js','jkh-fin52.js','jkh-fin53.js','jkh-skin54.js','jkh-finance.js','jkh-docs.js','jkh-case-docs.js','jkh-look.js','jkh-v30.js','jkh-vdocs.js','vdoc-assets.js','config.js','sw.js','windows/main.js','wa_server/server.js']]
+js_files=[ROOT/n for n in ['jkh-delivery56.js','jkh-papers59.js','jkh-vouchers60.js','jkh-aid66.js','jkh-donor67.js','jkh-mgmt68.js','jkh-qr69.js','jkh-tools69.js','jkh-field72.js','jkh-chat73.js','jkh-people73.js','children-registry-v48.js','jkh-programs-v49.js','jkh-integrated-v50.js','jkh-fin51.js','jkh-fin52.js','jkh-fin53.js','jkh-skin54.js','jkh-finance.js','jkh-docs.js','jkh-case-docs.js','jkh-look.js','jkh-v30.js','jkh-vdocs.js','vdoc-assets.js','config.js','sw.js','windows/main.js','wa_server/server.js']]
 node=shutil.which('node')
 if not node: errors.append('Node.js غير مثبت؛ تعذر فحص صياغة JavaScript')
 else:
@@ -35,7 +35,7 @@ except Exception as e: errors.append(f'تعذر قراءة windows/package.json:
 try:
     gradle=(ROOT/'2_android/android/app/build.gradle').read_text(encoding='utf-8')
     if f"?: '{ver}'" not in gradle: errors.append('Android versionName الافتراضي لا يطابق version.txt')
-    if "?: '60') as Integer" not in gradle: errors.append('Android versionCode الافتراضي غير محدث إلى 60')
+    if "?: '75') as Integer" not in gradle: errors.append('Android versionCode الافتراضي غير محدث إلى 60')
 except Exception as e: errors.append(f'تعذر قراءة Android build.gradle: {e}')
 # Critical SQL dependency guardrails.
 v48=(ROOT/'supabase/children_registry_security_v48.sql').read_text(encoding='utf-8')

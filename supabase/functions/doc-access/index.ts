@@ -7,8 +7,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const BUCKETS = new Set(["case-documents", "volunteer-docs"]);
 const UPLOAD_BUCKET = "case-documents";
-const UPLOAD_PREFIXES = ["archive/", "cases/", "applications/", "board-minutes/", "organization-documents/", "visits/"];
-const UPLOAD_EXT = /\.(pdf|png|jpe?g|gif|webp|heic|heif|xlsx?|csv)$/i;
+const UPLOAD_PREFIXES = ["archive/", "cases/", "applications/", "board-minutes/", "organization-documents/", "visits/", "proofs/", "stories/", "chat/"];
+const UPLOAD_EXT = /\.(pdf|png|jpe?g|gif|webp|heic|heif|xlsx?|csv|webm|ogg|oga|opus|m4a|mp3|wav|aac|mp4|mov|m4v|3gp)$/i;
 const SIGN_SECONDS = 3600;
 const MAX_ITEMS = 60;
 
@@ -69,10 +69,20 @@ Deno.serve(async (req) => {
     const path = b?.path;
     if (bucket !== UPLOAD_BUCKET || !goodPath(path)) return json({ error: "مسار غير مسموح" }, 400);
     if (!UPLOAD_PREFIXES.some((x) => path.startsWith(x))) return json({ error: "مسار غير مسموح" }, 400);
-    if (!UPLOAD_EXT.test(path)) return json({ error: "نوع الملف غير مسموح (PDF أو صور أو Excel أو CSV فقط)" }, 400);
+    if (!UPLOAD_EXT.test(path)) return json({ error: "نوع الملف غير مسموح (PDF أو صور أو Excel أو CSV أو صوت/فيديو الشات فقط)" }, 400);
     const { data, error } = await sb.storage.from(bucket).createSignedUploadUrl(path);
     if (error || !data) return json({ error: "تعذر إنشاء رابط الرفع (قد يكون الملف موجودًا بنفس الاسم)" }, 400);
     return json({ path: data.path, token: data.token });
+  }
+
+  if (b?.action === "delete") {
+    // مسح ملفات الشات المنتهية (مدير النظام فقط، ومسار chat/ فقط)
+    if (role !== "مدير النظام") return json({ error: "هذه العملية للمدير فقط" }, 403);
+    const paths = (Array.isArray(b?.paths) ? b.paths : []).filter((x: unknown) => goodPath(x) && (x as string).startsWith("chat/")).slice(0, 100);
+    if (!paths.length) return json({ removed: 0 });
+    const { error } = await sb.storage.from("case-documents").remove(paths);
+    if (error) return json({ error: "تعذر المسح" }, 500);
+    return json({ removed: paths.length });
   }
 
   return json({ error: "إجراء غير معروف" }, 400);
