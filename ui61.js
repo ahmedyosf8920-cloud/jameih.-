@@ -25,7 +25,7 @@ const ok=(n,c,i)=>console.log(c?'PASS':'FAIL',n,c?'':(i||''));
  await p2.fill('#loginUser','u1');await p2.fill('#loginPass','x');await p2.uncheck('#rememberMe');await p2.evaluate(()=>login());await p2.waitForTimeout(300);
  ok('unchecked -> nothing remembered',await p2.evaluate(()=>!localStorage.getItem('jkh_remember_tok')&&!localStorage.getItem('jkh_remember_user')));
  // v62: رقم الإصدار + شهادة التقدير
- ok('login shows real version',await pg.evaluate(()=>document.getElementById('loginVer').textContent==='الإصدار 76.0'));
+ ok('login shows real version',await pg.evaluate(()=>document.getElementById('loginVer').textContent==='الإصدار 77.0'));
  const pa=await ctx.newPage();await pa.goto('file://'+dir+'/volunteer-admin.html');await pa.waitForTimeout(500);
  const ra=await pa.evaluate(async()=>{const c=await VDocs.render({code:'V',status:'مقبول',payload:{name:'متطوع اختبار'}},'appr',{period:'2026'});const pdf=await VDocs.pdf(c,'appr');return {w:c.width,h:c.height,pdf:pdf.size}});
  ok('appreciation certificate renders + PDF (works even from file://)',ra.w===3072&&ra.h===2048&&ra.pdf>20000,JSON.stringify(ra));
