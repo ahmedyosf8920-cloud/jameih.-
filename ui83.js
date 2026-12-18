@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const ok=(n,c,i)=>console.log(c?'PASS':'FAIL',n,c?'':(i||''));
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1300,height:900}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await pg.goto('file:///home/claude/w/jameih.--main/index.html');await pg.waitForTimeout(600);
+ const url='data:image/png;base64,'+fs.readFileSync('/tmp/t83/table.png').toString('base64');
+ const r=await pg.evaluate(async u=>{const res=await JKHTable83.readTable(u,null,{dry:true});return {rows:res.rows,cols:res.cols,empty:res.cells.flat().filter(x=>!x).length}},url);
+ ok('grid 7 rows x 6 cols despite blue stamps',r.rows===7&&r.cols===6,JSON.stringify(r));
+ const t=await pg.evaluate(()=>{const T=JKHTable83;const cols=[['م','1','2','3'],['اسم','احمد محمود علي','سعاد حسن محمد','ليلى سعد علي'],['رقم','28501011234567','27809151200234','26804242200608'],['نوع','ارملة','فقيرة','مريض'],['عدد','4','3','5'],['قرية','كوم ابو خلاد','مطيرس','ناصر']];
+  const ty=T.classify(cols.map(c=>c.slice(1)));return T.buildRows(cols,ty)});
+ ok('column typing builds rows (name/nid/members/village)',t.length===3&&t[0].name==='احمد محمود علي'&&t[0].nid==='28501011234567'&&t[0].members==='4'&&/ارملة/.test(t[0].address)&&/كوم ابو خلاد/.test(t[0].address),JSON.stringify(t[0]));
+ await pg.evaluate(()=>{ensureSb=async()=>{};});
+ await pg.evaluate(()=>{window.JKHImp79.state.img='data:image/png;base64,AAAA';renderM79()});
+ ok('table button added next to OCR button',await pg.evaluate(()=>!!document.getElementById('m83tbl')));
+ ok('no page errors',errs.length===0,errs.join('|'));
+ await b.close()})();
