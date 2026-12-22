@@ -1,0 +1,25 @@
+const {chromium}=require('playwright');const dir=process.argv[2]||'/home/claude/w/jameih.--main';
+const ok=(n,c,i)=>console.log(c?'PASS':'FAIL',n,c?'':(i||''));
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:420,height:850}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept('5'));
+ await pg.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());await pg.goto('file://'+dir+'/index.html');await pg.waitForTimeout(700);
+ await pg.evaluate(`ensureSb=async()=>{};loadCentral=async()=>{};startNotificationPolling=()=>{};startInbox=()=>{};startHeartbeat=()=>{};window.__calls=[];
+  sb={rpc:async(fn,a)=>{__calls.push([fn,a]);if(fn==='login_staff_session')return{data:{token:'T',user:{name:'م',role:'مدير النظام',username:'adm'}},error:null};if(fn==='backup_list')return{data:[{id:9,taken_at:'2026-12-20T10:00:00Z',reason:'يدوي',by_user:'adm',cases_count:3,size_bytes:2048},{id:8,taken_at:'2026-12-19T10:00:00Z',reason:'تلقائي',by_user:'',cases_count:3,size_bytes:2048}],error:null};if(fn==='backup_delete'||fn==='backup_purge')return{data:{ok:true,deleted:3},error:null};return{data:null,error:{message:'x'}}},from:()=>({select:async()=>({data:[],error:null})}),storage:{from:()=>({})}}`);
+ await pg.fill('#loginUser','adm');await pg.fill('#loginPass','pw');await pg.evaluate(()=>login());await pg.waitForTimeout(600);
+ await pg.evaluate(()=>{window.__inboxCred={u:'adm',p:'pw'};cases.length=0;for(let i=0;i<30;i++)cases.push({id:'c'+i,no:String(i+1).padStart(6,'0'),name:'حالة رقم '+(30-i),nid:'2850101123'+String(1000+i),social:i%2?'أرملة':'مطلقة',members:2+i%6,area:i<20?'كوم ابو خلاد':'ناصر',address:'شارع '+i})});
+ await pg.evaluate(()=>goPage('g84Sign'));await pg.waitForTimeout(300);
+ ok('sign page lists cases',await pg.evaluate(()=>document.querySelectorAll('#g84Sign input[data-c]').length===30));
+ await pg.evaluate(()=>document.getElementById('g84all').click());await pg.waitForTimeout(200);
+ const info=await pg.evaluate(async()=>{const r=JKHSign84.pick();const o=await JKHSign84.makePdf(r,{title:'ت'});const h=new Uint8Array(await o.pdf.slice(0,5).arrayBuffer());return {n:r.length,pages:o.pages,hdr:String.fromCharCode(...h),addr:r[0].addr,sorted:r[0].name}});
+ ok('30 selected → 3 pages (12 per page) as PDF',info.n===30&&info.pages===3&&info.hdr==='%PDF-',JSON.stringify(info));
+ ok('fixed address كوم أبو خلاد',info.addr==='كوم أبو خلاد');
+ await pg.evaluate(()=>{JKHSign84.state.sel={};document.getElementById('g84ar').value='ناصر';document.getElementById('g84ar').onchange()});await pg.waitForTimeout(200);
+ ok('area filter',await pg.evaluate(()=>document.querySelectorAll('#g84Sign input[data-c]').length===10));
+ // backups
+ await pg.evaluate(()=>{const m=document.querySelector('#app main');if(!document.getElementById('backupTable'))m.insertAdjacentHTML('beforeend','<section id="bkT" class="page"><div id="backupTable"></div></section>')});
+ await pg.evaluate(async()=>{await renderBackups()});await pg.waitForTimeout(500);
+ const bk=await pg.evaluate(()=>({del:document.querySelectorAll('#backupTable button.danger').length,purge:!!document.getElementById('g84purge')}));
+ ok('delete button on old backups only + purge button',bk.del>=2&&bk.purge,JSON.stringify(bk));
+ await pg.evaluate(()=>[...document.querySelectorAll('#backupTable tbody tr:last-child button')].find(b=>/🗑/.test(b.textContent)).click());await pg.waitForTimeout(300);
+ ok('backup_delete called with id 8',await pg.evaluate(()=>__calls.some(c=>c[0]==='backup_delete'&&c[1].p_id===8)));
+ ok('no page errors',errs.length===0,errs.join('|'));
+ await b.close()})();
