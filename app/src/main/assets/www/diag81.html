@@ -1,0 +1,72 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>فحص تركيب البرنامج</title>
+<style>
+:root{--g:#11663a;--bg:#f4faf6;--ink:#1c2b22}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px}h1{color:var(--g);font-size:22px;margin:4px 0}
+.card{background:#fff;border:1px solid #dbeadf;border-radius:14px;padding:14px;margin-top:12px}
+.row{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #eef3ef;font-size:15px}.row:last-child{border:0}
+.ok{color:#1b7a3a}.bad{color:#b71c1c;font-weight:700}.warn{color:#b26a00}.row small{display:block;color:#678;font-weight:400}
+button{padding:12px 16px;border:0;border-radius:10px;background:var(--g);color:#fff;font:700 15px Tahoma,Arial;cursor:pointer}button:disabled{opacity:.6}
+#sum{font-weight:700;font-size:17px}pre{white-space:pre-wrap;word-break:break-all;background:#f3f6f4;padding:8px;border-radius:8px;font-size:12px;direction:ltr;text-align:left}
+</style></head><body><main>
+<h1>🩺 فحص تركيب البرنامج</h1>
+<div class="card"><div>الصفحة دي بتفحص النسخة المنشورة على نفس الرابط اللي فاتحها منه: هل كل ملفات التحديثات موجودة، وهل كل صفحة جديدة اتسجّلت وبتشتغل، وهل أوامر قاعدة البيانات (SQL) اتشغّلت. مبتغيّرش ولا بتبعت أي بيانات.</div>
+<div style="margin-top:10px"><button id="go">▶ ابدأ الفحص</button> <button id="srv" disabled>فحص قاعدة البيانات (SQL)</button></div><div id="sum" style="margin-top:10px"></div></div>
+<div class="card" id="r1" style="display:none"><b>1) الإصدار والملفات</b><div id="o1"></div></div>
+<div class="card" id="r2" style="display:none"><b>2) الصفحات</b><div id="o2"></div></div>
+<div class="card" id="r3" style="display:none"><b>3) أخطاء وقت التحميل</b><div id="o3"></div></div>
+<div class="card" id="r4" style="display:none"><b>4) قاعدة البيانات</b><div id="o4"></div></div>
+</main>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);let bad=0,warn=0;
+function row(box,cls,t,s){const d=document.createElement('div');d.className='row';const i=document.createElement('span');i.textContent=cls==='ok'?'✔':cls==='bad'?'✘':'⚠';i.className=cls;const b=document.createElement('div');b.className=cls;b.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;b.appendChild(m)}d.append(i,b);$(box).appendChild(d);if(cls==='bad')bad++;if(cls==='warn')warn++}
+function sum(){$('sum').textContent=bad?'❌ فيه '+bad+' مشكلة — صوّر الشاشة وابعتها':'✔ مفيش مشاكل ظاهرة'+(warn?' (مع '+warn+' ملاحظة)':'');$('sum').className=bad?'bad':'ok'}
+let frame=null;
+async function run(){
+  $('go').disabled=true;['r1','r2','r3','r4'].forEach(i=>{$(i).style.display='none'});['o1','o2','o3','o4'].forEach(i=>$(i).textContent='');bad=warn=0;
+  $('r1').style.display='block';
+  let html='';
+  try{const r=await fetch('index.html?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);html=await r.text()}catch(e){row('o1','bad','تعذر قراءة index.html',String(e.message));sum();$('go').disabled=false;return}
+  const av=(html.match(/APP_VERSION='(\d+)'/)||[])[1];let vt='';try{vt=(await (await fetch('version.txt?_='+Date.now(),{cache:'no-store'})).text()).trim()}catch(e){}
+  row('o1',av?'ok':'bad','رقم إصدار index.html: '+(av||'غير معروف'),vt?'version.txt = '+vt:'');
+  if(av&&vt&&String(parseInt(vt))!==av)row('o1','warn','رقم الإصدار في index.html مختلف عن version.txt','ملف من التحديثات ممكن ما اترفعش');
+  const srcs=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]).filter(s=>!/^https?:/.test(s));
+  const need=['jkh-field72.js','jkh-people73.js','jkh-chat73.js','jkh-qr78.js','jkh-inq79.js','jkh-import79.js','jkh-xl80.js','jkh-ops80.js','jkh-upq80.js','jkh-letters81.js'];
+  need.forEach(n=>{if(!srcs.some(s=>s.split('?')[0]===n))row('o1','bad','index.html مش بيستدعي '+n,'غالبًا index.html عندك قديم — ارفع index.html من آخر تحديث')});
+  const all=[...new Set(srcs.map(s=>s.split('?')[0]).concat(['inquiry.html','lverify.html','verify.html']))];
+  await Promise.all(all.map(async f=>{try{const r=await fetch(f+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)row('o1','bad','الملف '+f+' غير موجود على الموقع (HTTP '+r.status+')','ارفعه فوق الريبو من زيب التحديث');else if(!/\.html$/.test(f)){const t=await r.text();if(/^\s*<!doctype html|^\s*<html/i.test(t.slice(0,200)))row('o1','bad','الملف '+f+' بيرجّع صفحة HTML بدل كود','الملف مش مرفوع أو المسار غلط')}}catch(e){row('o1','bad','تعذر تحميل '+f,String(e.message))}}));
+  if(!$('o1').querySelector('.bad'))row('o1','ok','كل الملفات ('+all.length+') موجودة ومتحمّلة');
+  // تحميل التطبيق في إطار مخفي مع مسجّل أخطاء
+  $('r3').style.display='block';$('r2').style.display='block';
+  if(frame)frame.remove();frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-9999px;width:1200px;height:800px;border:0';
+  const base=location.href.replace(/[?#].*$/,'').replace(/[^\/]*$/,'');
+  const inj='<base href="'+base+'"><script>window.__errs=[];addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href)){if(t.tagName==="SCRIPT")__errs.push("ملف جافاسكريبت ما اتحمّلش: "+String(t.src).split("/").pop().split("?")[0]);return}__errs.push((e.filename||"").split("/").pop().split("?")[0]+":"+e.lineno+" — "+e.message)},true);addEventListener("unhandledrejection",function(e){__errs.push("promise — "+(e.reason&&e.reason.message||e.reason))})<\/script>';
+  frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+inj);document.body.appendChild(frame);
+  await new Promise(r=>frame.onload=r);await new Promise(r=>setTimeout(r,2500));
+  const w=frame.contentWindow,errs=w.__errs||[];
+  if(!errs.length)row('o3','ok','مفيش أخطاء وقت تحميل البرنامج');else errs.slice(0,12).forEach(e=>row('o3','bad',e));
+  const RN=w.RN||{},SEC=w.SEC||[];if(!Object.keys(RN).length)row('o2','bad','البرنامج ما حمّلش جدول الصفحات (RN)','فيه خطأ جافاسكريبت في index.html نفسه');
+  const titles={};SEC.forEach(s=>(s.b||[]).forEach(b=>titles[b[0]]=b[1]+'  ('+s.t+')'));
+  const mine=['f72Today','k73Kin','t73Tasks','s73Story','ch73Chat','r78Don','d78Dup','i79Inq','m79Imp','r80Reeval','p80Plan','b80Budget','u80Inbox','l81Letters','a81Arch'];
+  mine.forEach(id=>{const t=titles[id]||id;
+    if(!RN[id]){row('o2','bad',t+' — الصفحة مش مسجّلة في القائمة','index.html عندك أقدم من الإصدار اللي فيه الصفحة دي');return}
+    if(!titles[id]){row('o2','bad',t+' — مش ظاهرة في أي قسم من القائمة','index.html قديم');return}
+    const sec=w.document.getElementById(id);const fn=typeof w[RN[id]]==='function';
+    if(!fn)row('o2','bad',t+' — الكود (دالة '+RN[id]+') مش متحمّل','ملف الجافاسكريبت بتاع الصفحة ناقص أو فيه خطأ (شوف قسم الأخطاء)');
+    else if(!sec)row('o2','bad',t+' — الكود موجود لكن الصفحة ما اتكوّنتش','');else row('o2','ok',t)});
+  const extra=Object.keys(RN).filter(i=>!mine.includes(i)).filter(i=>typeof w[RN[i]]!=='function');
+  extra.forEach(i=>row('o2','warn',(titles[i]||i)+' — دالة '+RN[i]+' مش متحمّلة','ممكن تكون من إصدار تاني ملفه مش مرفوع'));
+  $('srv').disabled=false;sum();$('go').disabled=false}
+async function rpc(fn,body){const base=String(window.JKH_SUPABASE_URL||'').replace(/\/$/,'');const r=await fetch(base+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:window.JKH_SUPABASE_ANON_KEY,Authorization:'Bearer '+window.JKH_SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}return {s:r.status,j}}
+async function server(){
+  $('srv').disabled=true;$('r4').style.display='block';$('o4').textContent='';
+  if(!window.JKH_SUPABASE_URL||!window.JKH_SUPABASE_ANON_KEY){row('o4','bad','config.js مفيهوش رابط/مفتاح Supabase');sum();return}
+  const T=[['inq_lookup',{p_nid:'29901019999999',p_code:'AAAAAAAA'},'بوابة استعلام الأسر (inq_v79.sql)'],['inq_uploads_status',{p_nid:'29901019999999',p_code:'AAAAAAAA'},'مستندات الأسر من البوابة (inq_v80.sql)'],['letter_verify',{p_no:'صادر/2000/0001',p_code:'AAAAAAAA'},'الخطابات والتحقق منها (letters_v81.sql)'],['receipt_verify',{p_no:'JKH-2000-00001',p_code:'AAAAAAAA'},'التحقق من إيصالات التبرع (security_v30.sql)']];
+  for(const [fn,b,t] of T){try{const r=await rpc(fn,b);
+    if(r.s===404||(r.j&&(r.j.code==='PGRST202'||/Could not find the function/i.test(r.j.message||''))))row('o4','bad',t+' — الدالة '+fn+' مش موجودة على قاعدة البيانات','شغّل ملف الـSQL ده في Supabase SQL Editor ثم:  notify pgrst, \'reload schema\';');
+    else if(r.s>=500)row('o4','bad',t+' — الدالة موجودة لكن بترجّع خطأ داخلي',JSON.stringify(r.j).slice(0,200));
+    else row('o4','ok',t)}catch(e){row('o4','bad',t+' — تعذر الاتصال بالخادم',String(e.message))}}
+  sum();$('srv').disabled=false}
+$('go').onclick=run;$('srv').onclick=server;
+</script></body></html>
