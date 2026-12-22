@@ -1,0 +1,96 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>استعلام عن حالة الطلب | جمعية الخير للجميع</title>
+<style>
+:root{--g:#11663a;--bg:#f4faf6;--ink:#1c2b22}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+.card{background:#fff;border:1px solid #dbeadf;border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 2px 10px rgba(17,102,58,.06)}
+h1{font-size:23px;color:var(--g);margin:6px 0;text-align:center}p.sub{text-align:center;color:#587;margin:0}
+label{display:block;margin:12px 0 4px;font-weight:700}
+input{width:100%;padding:13px;border:1px solid #bcd3c3;border-radius:10px;font:inherit;direction:ltr;text-align:left;letter-spacing:1px}
+button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:12px;background:var(--g);color:#fff;font:700 17px Tahoma,Arial;cursor:pointer}button:disabled{opacity:.6}
+.res{border-radius:14px;padding:14px;margin-top:14px}.ok{background:#e7f6ec;border:1px solid #8fd1a6}.bad{background:#fde8e8;border:1px solid #f0a5a5}.warn{background:#fff4dc;border:1px solid #f0cf86}
+.res h2{margin:0 0 6px;font-size:20px}.res .k{color:#587;font-size:14px}.appt{background:#fff;border:1px solid #dbeadf;border-radius:10px;padding:8px 10px;margin-top:8px}
+.logo{display:block;margin:0 auto;width:74px;height:auto}
+small{color:#587}
+.b2{background:#fff;color:var(--g);border:2px solid var(--g);margin-top:10px}.row{display:flex;gap:8px;align-items:center;margin-top:8px}.row img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #bcd3c3}.row span{flex:1;font-size:15px}.x{width:auto;margin:0;padding:6px 12px;background:#c62828}select{width:100%;padding:12px;border:1px solid #bcd3c3;border-radius:10px;font:inherit}.st{font-size:14px;margin-top:6px}
+</style><script src="jkh-look.js?v=32"></script></head><body><main>
+<h1>الاستعلام عن حالة الطلب</h1><p class="sub">جمعية الخير للجميع — بني سويف</p>
+<form class="card" id="f" autocomplete="off" novalidate>
+<label for="nid">الرقم القومي</label><input id="nid" inputmode="numeric" maxlength="20" placeholder="14 رقم" required>
+<label for="code">كود الاستعلام</label><input id="code" maxlength="12" placeholder="XXXX-XXXX" required style="text-transform:uppercase">
+<button id="b" type="submit">استعلام</button>
+<div id="r" role="status" aria-live="polite"></div>
+</form>
+<div class="card" id="up" style="display:none"></div>
+<p class="sub" style="margin-top:14px;font-size:14px">الكود بتستلمه من الجمعية مكتوب على الورقة أو رسالة واتساب. لو ما عندكش كود تواصل مع الجمعية.<br>لحماية خصوصيتكم نعرض الاسم الأول فقط، ولا نعرض أي بيانات أخرى.</p>
+</main>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const AR='٠١٢٣٤٥٦٧٨٩',FA='۰۱۲۳۴۵۶۷۸۹';
+function latin(s){return String(s||'').replace(/[٠-٩]/g,c=>AR.indexOf(c)).replace(/[۰-۹]/g,c=>FA.indexOf(c))}
+function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function fmtDate(s){if(!/^\d{4}-\d{2}-\d{2}/.test(s||''))return s||'';const d=new Date(s.slice(0,10)+'T12:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+function show(cls,build){const r=$('r');r.className='res '+cls;r.textContent='';build(r)}
+const MAP={'مقبول':['ok','✔ تم قبول طلبكم'],'تم الصرف':['ok','✔ تم صرف المساعدة'],'جديد':['warn','⏳ طلبكم قيد المراجعة'],'تحت المراجعة':['warn','⏳ طلبكم قيد المراجعة'],
+  'موقوف':['warn','⏸ الملف موقوف مؤقتًا'],'مرفوض':['bad','لم يتم قبول الطلب']};
+async function look(){
+  const b=$('b');b.disabled=true;b.textContent='جارٍ الاستعلام…';$('up').style.display='none';
+  try{
+    const base=String(window.JKH_SUPABASE_URL||'').replace(/\/$/,'');
+    const res=await fetch(base+'/rest/v1/rpc/inq_lookup',{method:'POST',headers:{apikey:window.JKH_SUPABASE_ANON_KEY,Authorization:'Bearer '+window.JKH_SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_nid:latin($('nid').value),p_code:latin($('code').value)})});
+    const d=await res.json();if(!res.ok)throw new Error('تعذر الاتصال');
+    if(d.locked)show('warn',r=>{r.appendChild(el('div','',' محاولات كثيرة غير صحيحة. جرّب بعد ربع ساعة، أو تواصل مع الجمعية.'))});
+    else if(!d.ok)show('bad',r=>{r.appendChild(el('div','','✘ البيانات غير صحيحة. راجع الرقم القومي والكود، أو تواصل مع الجمعية.'))});
+    else{CRED={n:latin($('nid').value),c:latin($('code').value)};const m=MAP[d.status]||['ok','✔ طلبكم مسجل لدينا'];
+      show(m[0],r=>{r.appendChild(el('h2','',m[1]));if(d.name)r.appendChild(el('div','k','الأسرة: '+d.name));
+        if(d.note)r.appendChild(el('p','',d.note));
+        const ap=Array.isArray(d.appts)?d.appts:[];
+        if(ap.length){r.appendChild(el('div','k','مواعيد الاستلام:'));ap.forEach(a=>{const x=el('div','appt');x.appendChild(el('b','',a.title||'استلام'));x.appendChild(el('div','',fmtDate(a.date)));if(a.place)x.appendChild(el('div','k','المكان: '+a.place));if(a.note)x.appendChild(el('div','k',a.note));r.appendChild(x)})}
+        else r.appendChild(el('div','k','لا يوجد موعد استلام محدد حاليًا.'));
+        if(d.last_received)r.appendChild(el('p','k','آخر استلام: '+fmtDate(d.last_received)));
+        if(d.updated)r.appendChild(el('small','','آخر تحديث: '+fmtDate(d.updated)))});showUp()}
+  }catch(e){show('bad',r=>{r.appendChild(el('div','','تعذر الاستعلام الآن. حاول مرة أخرى.'))})}
+  b.disabled=false;b.textContent='استعلام';
+}
+
+/* ===== رفع مستندات من الأسرة (بيتراجع من الموظف قبل ما يتسجل) ===== */
+let CRED=null,FILES=[];
+const KINDS=['صورة البطاقة (وجه)','صورة البطاقة (ظهر)','شهادة ميلاد','شهادة / تقرير طبي','إثبات دخل أو معاش','عقد إيجار أو فاتورة','مستند آخر'];
+const ST_AR={pending:'قيد المراجعة',accepted:'تم القبول ✔',rejected:'مرفوض'};
+async function rpc(fn,body){const base=String(window.JKH_SUPABASE_URL||'').replace(/\/$/,'');const res=await fetch(base+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:window.JKH_SUPABASE_ANON_KEY,Authorization:'Bearer '+window.JKH_SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!res.ok)throw new Error('net');return res.json()}
+function compress(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const m=1400,s=Math.min(1,m/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+  let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>1000000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}ok({data:d.split(',')[1],url:d,size:d.length})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+function showUp(){
+  const c=$('up');c.style.display='block';c.textContent='';FILES=[];
+  c.appendChild(el('h2','','📎 إرسال مستندات للجمعية'));
+  c.appendChild(el('p','k','تقدروا ترفعوا صورة بطاقة أو شهادة بدل ما تيجوا. المستند بيتراجع من الجمعية قبل ما يتسجل في ملفكم.'));
+  const sel=document.createElement('select');sel.id='upk';KINDS.forEach(k=>{const o=document.createElement('option');o.textContent=k;sel.appendChild(o)});
+  c.appendChild(el('label','','نوع المستند'));c.appendChild(sel);
+  const note=document.createElement('input');note.id='upn';note.maxLength=200;note.placeholder='ملاحظة (اختياري)';note.style.direction='rtl';note.style.textAlign='right';note.style.letterSpacing='0';
+  c.appendChild(el('label','','ملاحظة'));c.appendChild(note);
+  const mk=(id,cap,txt)=>{const i=document.createElement('input');i.type='file';i.id=id;i.accept='image/*';if(cap)i.setAttribute('capture','environment');i.style.display='none';i.addEventListener('change',onPick);c.appendChild(i);const b=el('button','b2',txt);b.type='button';b.onclick=()=>i.click();c.appendChild(b)};
+  mk('upc',true,'📷 تصوير بالكاميرا');mk('upg',false,'🖼 اختيار من المعرض');
+  c.appendChild(el('div','','')).id='upl';
+  const go=el('button','','إرسال');go.type='button';go.id='upgo';go.disabled=true;go.onclick=send;c.appendChild(go);
+  c.appendChild(el('div','st','')).id='ups';c.appendChild(el('div','')).id='uph';
+  history()}
+async function onPick(e){const fs=[...(e.target.files||[])];e.target.value='';
+  for(const f of fs){if(FILES.length>=3){$('ups').textContent='الحد الأقصى 3 صور في المرة.';break}
+    if(!/^image\//.test(f.type)){$('ups').textContent='صور فقط (JPG أو PNG).';continue}
+    try{const r=await compress(f);FILES.push({name:(f.name||'photo').slice(0,60),...r})}catch(x){$('ups').textContent='تعذر قراءة الصورة.'}}
+  drawFiles()}
+function drawFiles(){const l=$('upl');l.textContent='';FILES.forEach((f,i)=>{const r=el('div','row'),im=document.createElement('img');im.src=f.url;r.appendChild(im);r.appendChild(el('span','',Math.round(f.size*0.75/1024)+' ك.ب'));const x=el('button','x','حذف');x.type='button';x.onclick=()=>{FILES.splice(i,1);drawFiles()};r.appendChild(x);l.appendChild(r)});$('upgo').disabled=!FILES.length}
+async function send(){
+  if(!CRED||!FILES.length)return;const g=$('upgo'),s=$('ups');g.disabled=true;s.textContent='جارٍ الإرسال…';let ok=0,err='';
+  for(const f of FILES.slice()){try{const d=await rpc('inq_upload',{p_nid:CRED.n,p_code:CRED.c,p_kind:$('upk').value,p_note:$('upn').value,p_name:f.name,p_mime:'image/jpeg',p_data:f.data});
+    if(d.ok){ok++;FILES.splice(FILES.indexOf(f),1)}else{err=d.locked?'محاولات كثيرة، جرّب بعد ربع ساعة.':d.error==='pending_limit'?'عندكم 10 مستندات قيد المراجعة. استنوا مراجعتها.':d.error==='daily_limit'?'وصلتم للحد اليومي. جرّبوا بكرة.':d.error==='size'?'الصورة كبيرة جدًا.':'تعذر الإرسال.';break}}
+    catch(x){err='تعذر الاتصال. حاول مرة أخرى.';break}}
+  drawFiles();s.textContent=ok?('✔ تم إرسال '+ok+' مستند. هيتراجع من الجمعية.'+(err?' — '+err:'')):err;history()}
+async function history(){try{const d=await rpc('inq_uploads_status',{p_nid:CRED.n,p_code:CRED.c});const h=$('uph');if(!h||!d.ok||!(d.items||[]).length)return;h.textContent='';h.appendChild(el('div','k','مستنداتكم المرسلة:'));
+  d.items.slice(0,8).forEach(i=>{const x=el('div','appt');x.appendChild(el('b','',i.kind));x.appendChild(el('span','k',' — '+(ST_AR[i.status]||i.status)+(i.note?' ('+i.note+')':'')));h.appendChild(x)})}catch(e){}}
+$('code').addEventListener('input',()=>{let v=latin($('code').value).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);$('code').value=v.length>4?v.slice(0,4)+'-'+v.slice(4):v});
+$('f').addEventListener('submit',e=>{e.preventDefault();look()});
+</script></body></html>
