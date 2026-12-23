@@ -1697,6 +1697,16 @@ window.addEventListener('beforeunload',e=>{if(window.__pending){e.preventDefault
 /* ===== حماية التعارض: دمج ثلاثي بين نسختك وما حفظه الآخرون ===== */
 let BASE=null,BASE_AT=null;
 const KEYS=['cases','distributions','memberships','volunteers','donations','boardMinutes','campaignPeople','visitActivityPeople'];
+/* إزالة التكرار بنفس المعرّف (id): بيحتفظ بأكمل نسخة ويضم لها أي سجلات إضافية موجودة في النسخ التانية (من غير ما يضيع شيء) */
+window.dedupeById=function(list){if(!Array.isArray(list))return {list:list,removed:0};const seen=new Map(),out=[];let removed=0;
+ list.forEach(x=>{if(!x||x.id==null||typeof x!=='object'){out.push(x);return}
+  const k=String(x.id);if(!seen.has(k)){seen.set(k,out.length);out.push(x);return}
+  removed++;const i=seen.get(k),a=out[i],big=J(a).length>=J(x).length?a:x,small=big===a?x:a,m={...big};
+  Object.keys(small).forEach(f=>{const mv=m[f],sv=small[f];
+   if(mv===undefined||mv===null||mv===''||(Array.isArray(mv)&&!mv.length))m[f]=sv;
+   else if(Array.isArray(mv)&&Array.isArray(sv)){const have=new Set(mv.map(e=>J(e)));let add=[];sv.forEach(e=>{const j=J(e);if(!have.has(j)){have.add(j);add.push(e)}});if(add.length)m[f]=mv.concat(add)}});
+  out[i]=m});
+ return {list:out,removed}};
 function mergeList(b,l,s){b=b||[];l=l||[];s=s||[];const id=x=>String(x&&x.id);
  const bm=new Map(b.map(x=>[id(x),x])),lm=new Map(l.map(x=>[id(x),x])),sm=new Map(s.map(x=>[id(x),x]));const out=[];
  for(const x of s){const k=id(x),inL=lm.has(k),inB=bm.has(k);
@@ -1704,7 +1714,7 @@ function mergeList(b,l,s){b=b||[];l=l||[];s=s||[];const id=x=>String(x&&x.id);
   if(inL&&inB&&J(lm.get(k))!==J(bm.get(k)))out.push(lm.get(k)); // عدّلتَه أنت => نسختك
   else out.push(x)}                                         // غير ذلك: نسخة السحابة (تتضمن تعديلات الآخرين)
  const added=l.filter(x=>!sm.has(id(x))&&(!bm.has(id(x))||J(x)!==J(bm.get(id(x)))));  // إضافاتك (أو تعديلك لسجل حذفه غيرك)
- return added.concat(out)}
+ const res=added.concat(out),dd=window.dedupeById(res);return dd.removed?dd.list:res}
 window.merge3=function(base,local,server){base=base||{};const out={...server,version:local.version||server.version};
  KEYS.forEach(k=>{out[k]=mergeList(base[k],local[k],server[k])});
  const be=base.extra||{},le=local.extra||{},se=server.extra||{},ex={...se};
