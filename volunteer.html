@@ -72,12 +72,12 @@ body.int .wrap{margin:0;padding:8px}body.int .panel{box-shadow:none;border:0;bor
 <label class="opt"><input type="checkbox" name="activities" value="أخرى">أخرى:<input class="oth" type="text" name="activities_other" maxlength="200"></label>
 </div><span class="e">اختر نشاطًا واحدًا على الأقل</span></div>
 
-<div class="field full" data-k="monthly50" data-req><label class="l">هل يمكنك المساهمة بتبرع شهري قدره 50 جنيهًا لصالح الجمعية؟<i>*</i></label><div class="grp">
+<div class="field full" data-k="monthly50"><label class="l">هل يمكنك المساهمة بتبرع شهري قدره 50 جنيهًا لصالح الجمعية؟ (اختياري)</label><div class="grp">
 <label class="opt"><input type="radio" name="monthly50" value="نعم">نعم</label><label class="opt"><input type="radio" name="monthly50" value="لا">لا</label><label class="opt"><input type="radio" name="monthly50" value="ربما">ربما</label></div><span class="e">هذا الحقل مطلوب</span></div>
 
 <div class="field full" data-k="days" data-req><label class="l">ما هي الأيام التي تريد التطوع فيها<i>*</i></label><input type="text" name="days" maxlength="200" placeholder="مثال: الجمعة والسبت"><span class="e">هذا الحقل مطلوب</span></div>
-<div class="field full" data-k="id_front" data-req><label class="l">تحميل صورة الرقم القومي (وجه)<i>*</i></label><input type="file" id="id_front" accept="image/*,.pdf"><div class="hint" id="h_front">صورة أو PDF، بحد أقصى 10 ميجابايت.</div><span class="e">يلزم إرفاق صورة وجه البطاقة</span></div>
-<div class="field full" data-k="id_back" data-req><label class="l">تحميل صورة الرقم القومي (ظهر)<i>*</i></label><input type="file" id="id_back" accept="image/*,.pdf"><div class="hint" id="h_back">صورة أو PDF، بحد أقصى 10 ميجابايت.</div><span class="e">يلزم إرفاق صورة ظهر البطاقة</span></div>
+<div class="field full" data-k="id_front"><label class="l">صورة الرقم القومي (وجه) — تُطلب بعد القبول</label><input type="file" id="id_front" accept="image/*,.pdf"><div class="hint" id="h_front">اختيارية الآن. تُطلب صورة الرقم القومي بعد قبول الطلب، ويمكنك إرفاقها هنا إن أردت. صورة أو PDF، بحد أقصى 10 ميجابايت.</div></div>
+<div class="field full" data-k="id_back"><label class="l">صورة الرقم القومي (ظهر) — تُطلب بعد القبول</label><input type="file" id="id_back" accept="image/*,.pdf"><div class="hint" id="h_back">اختيارية الآن. تُطلب صورة الرقم القومي بعد قبول الطلب، ويمكنك إرفاقها هنا إن أردت. صورة أو PDF، بحد أقصى 10 ميجابايت.</div></div>
 <div class="field full" data-k="reason"><label class="l">سبب التطوع</label><textarea name="reason" maxlength="1200" placeholder="إجابتك"></textarea></div>
 <div class="full row" style="display:flex;gap:8px"><button id="sendBtn" class="primary" type="submit" style="flex:2">إرسال</button><button type="button" class="secondary" style="flex:1" onclick="resetForm()">محو النموذج</button></div>
 </form>
@@ -87,7 +87,7 @@ body.int .wrap{margin:0;padding:8px}body.int .panel{box-shadow:none;border:0;bor
 <section id="track" class="hidden"><form id="tf" class="grid"><div class="field full"><label class="l">الرقم القومي لمقدم الطلب<i>*</i></label><input id="tnid" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="14 رقمًا"></div>
 <div class="field full"><label class="l">رقم الطلب (ظهر لك عند التسجيل)<i>*</i></label><input id="tcode" type="text" autocomplete="off" dir="ltr" placeholder="VOL-26-XXXXXXXX" style="text-transform:uppercase"></div>
 <div class="full"><button id="tBtn" class="primary" type="submit" style="width:100%">عرض حالة الطلب</button></div></form>
-<div id="tres" class="msg hidden"></div><p class="hint">تظهر حالة الطلب (قبول / رفض / طلب تعديل) والرد المسجل لدى الجمعية عند تطابق الرقم القومي مع رقم الطلب. لو ضاع منك رقم الطلب كلّم الجمعية.</p></section>
+<div id="tres" class="msg hidden"></div><p class="hint">تظهر حالة الطلب (قبول / رفض / طلب تعديل) والرد المسجل لدى الجمعية عند تطابق الرقم القومي مع رقم الطلب. لو ضاع منك رقم الطلب كلّم الجمعية. صورة الرقم القومي تُطلب في مرحلة القبول: لو طلبت الجمعية تعديل البيانات، اضغط «تعديل بياناتي وإعادة الإرسال» وأرفق الصورة هناك.</p></section>
 </main><div class="foot">جمعية الخير للجميع — بني سويف</div></div>
 
 <script>
@@ -118,7 +118,7 @@ function validate(o){let first=null;document.querySelectorAll('#f .field').forEa
  c.classList.toggle('bad',bad);if(bad&&!first)first=c});
  if(first){first.scrollIntoView({behavior:'smooth',block:'center'});return false}return true}
 function copyText(t,btn){const ok=()=>{const o=btn.textContent;btn.textContent='تم النسخ';setTimeout(()=>btn.textContent=o,1500)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok,()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){prompt('انسخ الرقم:',t)}a.remove()})}
-function showDone(code,editMsg){const b=$('doneBox');b.innerHTML='';const p=document.createElement('div');p.textContent=editMsg||'تم استلام طلبك بنجاح. شكرًا لرغبتك في التطوع معنا.';b.appendChild(p);
+function showDone(code,editMsg){const b=$('doneBox');b.innerHTML='';const p=document.createElement('div');p.textContent=(editMsg||'تم استلام طلبك بنجاح. شكرًا لرغبتك في التطوع معنا.')+' صورة الرقم القومي تُطلب بعد قبول الطلب.';b.appendChild(p);
  const c=document.createElement('div');c.className='code';const l=document.createElement('span');l.textContent='رقم الطلب:';const n=document.createElement('b');n.textContent=code;const cp=document.createElement('button');cp.type='button';cp.className='secondary';cp.textContent='نسخ رقم الطلب';cp.onclick=()=>copyText(code,cp);c.append(l,n,cp);b.appendChild(c);
  const h=document.createElement('div');h.className='hint';h.textContent='للمتابعة لاحقًا: افتح تبويب «متابعة طلب سابق» واكتب رقمك القومي ورقم الطلب أعلاه لمعرفة القبول أو الرفض أو طلب التعديل. احتفظ برقم الطلب (صوّره أو انسخه) لأنه لن يظهر مرة أخرى.';b.appendChild(h);
  if(window.LAST_REC&&window.VDocs){const fb=document.createElement('button');fb.type='button';fb.className='primary';fb.style.cssText='margin:10px 0 0;display:block;width:100%';fb.textContent='📄 استمارة التسجيل جاهزة — تحميل PDF أو مشاركة كصورة';fb.onclick=()=>VDocs.open(window.LAST_REC,'form');b.appendChild(fb)}
