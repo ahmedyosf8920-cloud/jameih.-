@@ -133,7 +133,7 @@
       '<h3>معلومات عن الحالة</h3><div class="box">' + (e(info).replace(/\n/g, '<br>')) + '</div>' +
       '<h3>رأي الباحث الاجتماعي</h3><div class="box ruled">' + (R.opinion ? e(R.opinion).replace(/\n/g, '<br>') : '') + '</div>' +
       '<div class="kv">' + kv('اسم الباحث', R.researcher || '') + kv('تاريخ البحث', fmt(R.date) || '') + '</div>';
-    return page('استمارة البحث الاجتماعي', body, [{ t: 'الباحث الاجتماعي' }, { t: 'يعتمد — مدير الجمعية' }]);
+    return page('استمارة البحث الاجتماعي', body, [{ t: 'الباحث الاجتماعي' }, { t: 'يعتمد — مدير الجمعية' }], caseHead(c));
   }
 
   /* ---------- 3) ملف مختصر (CV) ---------- */
@@ -163,8 +163,22 @@
       '<text font-size="17"><textPath href="#arcB" startOffset="50%" side="right">' + ORG.city + ' — ' + ORG.reg.replace('المشهرة ', '') + '</textPath></text>' +
       '<text x="100" y="92" font-size="19">الخير</text><text x="100" y="116" font-size="19">للجميع</text></g></svg>';
   }
-  function page(title, body, sigs) {
-    return '<section class="pg"><header><img src="' + (window.JKH_LOGO || 'logo.jpg') + '"><div class="org"><b>' + ORG.name + '</b><span>' + ORG.city + '</span><span>' + ORG.reg + '</span></div><div class="dt">تاريخ الإصدار<br><b>' + fmt(new Date()) + '</b></div></header>' +
+  /* رابط الدخول على الحالة (QR): بيفتح البرنامج ويدخل على ملف الحالة بعد تسجيل الدخول */
+  function caseLink(c) {
+    var base = '';
+    try { base = String(window.JKH_PUBLIC_URL || '').trim(); } catch (x) { }
+    if (!base) { try { if (/^https?:/.test(location.protocol) && location.hostname.indexOf('github.io') >= 0) base = location.origin + location.pathname.replace(/[^\/]*$/, ''); } catch (x) { } }
+    if (!base) base = 'https://ahmedyosf8920-cloud.github.io/jameih.-/';
+    if (base.slice(-1) !== '/') base += '/';
+    return base + 'index.html#case=' + encodeURIComponent(c.id);
+  }
+  function caseHead(c) {
+    var qr = '';
+    try { if (window.JKHQR) qr = JKHQR.svg(caseLink(c), { px: 120, margin: 1 }); } catch (x) { }
+    return '<div class="fno">رقم الملف<b>' + e(c.no || '—') + '</b></div>' + (qr ? '<div class="qrb">' + qr + '<small>امسح للدخول على الحالة</small></div>' : '');
+  }
+  function page(title, body, sigs, extra) {
+    return '<section class="pg"><header><img src="' + (window.JKH_LOGO || 'logo.jpg') + '"><div class="org"><b>' + ORG.name + '</b><span>' + ORG.city + '</span><span>' + ORG.reg + '</span></div><div class="dt">تاريخ الإصدار<br><b>' + fmt(new Date()) + '</b></div>' + (extra || '') + '</header>' +
       '<h2>' + e(title) + '</h2>' + body +
       '<footer>' + sigs.map(function (s) { return '<div class="sig">' + s.t + '<i></i></div>'; }).join('') + stampSVG() + '</footer></section>';
   }
@@ -178,6 +192,7 @@
     '.box{border:1px solid #888;border-radius:6px;padding:9px;min-height:22mm;line-height:1.9;font-size:12.5px}.box.ruled{min-height:38mm;background-image:repeating-linear-gradient(transparent,transparent 25px,#bbb 26px)}' +
     '.cvhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.cvno{background:#0b4a2a;color:#fff;border-radius:10px;padding:8px 16px;text-align:center;font-size:11px}.cvno b{display:block;font-size:24px}.cvname{font-size:23px;font-weight:bold;color:#0b4a2a}.cvname small{display:block;font-size:12px;color:#555;font-weight:normal}' +
     '.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.tiles div{background:#e9f6ed;border-radius:9px;padding:8px;text-align:center}.tiles b{display:block;font-size:18px;color:#0b4a2a}.tiles span{font-size:10.5px;color:#555}.chip{display:inline-block;background:#e9f6ed;border:1px solid #b9dcc6;border-radius:12px;padding:1px 9px;margin:1px}' +
+    '.fno{background:#0b4a2a;color:#fff;border-radius:10px;padding:5px 16px;text-align:center;font-size:11px;line-height:1.2}.fno b{display:block;font-size:32px;letter-spacing:1px;direction:ltr}.qrb{text-align:center;font-size:8.5px;color:#444;line-height:1.2}.qrb svg{display:block;width:21mm;height:21mm;margin:0 auto 1px}' +
     'footer{position:absolute;bottom:4mm;left:2mm;right:2mm;height:38mm;display:flex;justify-content:space-around;align-items:flex-end}.sig{width:50mm;text-align:center;font-size:12px;font-weight:bold}.sig i{display:block;border-bottom:1px solid #444;height:16mm}.stamp{width:34mm;height:34mm;opacity:.9;transform:rotate(-9deg);mix-blend-mode:multiply}';
 
   /* ---------- معاينة وطباعة ---------- */
@@ -591,6 +606,6 @@
     document.head.appendChild(st);
     try { renderCases(); } catch (x) { }
   }
-  window.CaseDocs = { _stamp: stampSVG, diag: runDiag, swap: swapSpouses, fixSpouses: fixSpouses, volCard: openVolCard, volStatement: openVolStatement, volCards: openAllVolCards, statement: openStatement, research: openResearch, cv: openCV, card: openCard, full: openFull, cards: openAllCards, famEdit: famForm, _html: { statement: statementHTML, research: researchHTML, cv: cvHTML, card: function (c) { return cardFront(c) + cardBack(); }, css: CSS, icss: ICSS }, _sorted: sorted, _nid: nidInfo };
+  window.CaseDocs = { caseLink: caseLink, _stamp: stampSVG, diag: runDiag, swap: swapSpouses, fixSpouses: fixSpouses, volCard: openVolCard, volStatement: openVolStatement, volCards: openAllVolCards, statement: openStatement, research: openResearch, cv: openCV, card: openCard, full: openFull, cards: openAllCards, famEdit: famForm, _html: { statement: statementHTML, research: researchHTML, cv: cvHTML, card: function (c) { return cardFront(c) + cardBack(); }, css: CSS, icss: ICSS }, _sorted: sorted, _nid: nidInfo };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
