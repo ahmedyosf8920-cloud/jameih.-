@@ -350,14 +350,23 @@ var D={res:null,filter:'1',showNo:false,busy:false};
 function strip(c){var o={};Object.keys(c).forEach(function(k){if(k.charAt(0)!=='_'&&k!=='id')o[k]=c[k]});return JSON.stringify(o,Object.keys(o).sort())}
 function sameNo(r){return String(r.a.no||'')!==''&&String(r.a.no)===String(r.b.no)}
 function identical(r){try{return strip(r.a)===strip(r.b)}catch(e){return false}}
-function delCopy(c){var L=G('cases'),i=L.indexOf(c);if(i<0)return false;L.splice(i,1);try{if(typeof save==='function')save()}catch(e){}return true}
+function delCopy(c){var L=G('cases'),i=L.indexOf(c);if(i<0)return false;L.splice(i,1);return true}
+/* حفظ فعلي للسحابة + قراءة رجوع للتأكد إن الحذف ثبت (مش مجرد اختفى من الشاشة) */
+async function persist(){
+  var L=G('cases'),local=L.length;
+  try{if(typeof saveNow==='function')await saveNow();else if(typeof save==='function')save()}
+  catch(e){alert('⚠ الحذف اتعمل على الشاشة بس ومش متحفوظ على السحابة: '+((e&&e.message)||e)+'\nاتأكد من الاتصال وكرّر العملية قبل ما تقفل البرنامج.');return false}
+  try{if(typeof cloudLoad==='function'){var d=await cloudLoad(),sc=(d&&d.payload&&d.payload.cases)||[];
+    if(sc.length!==local){alert('⚠ تنبيه: الحذف اتحفظ، لكن السحابة بتقول '+sc.length+' حالة والبرنامج عنده '+local+'.\nيعني فيه جهاز تاني بيحفظ نسخة قديمة. اقفل البرنامج على الأجهزة التانية وحدّث الصفحة، وكرّر الفحص.');return false}}}
+  catch(e){}
+  return true}
 function caseCard(c,label){var aid=(c.aid||[]).length;return '<div style="flex:1;min-width:200px;background:#f6faf7;border:1px solid #dbeadf;border-radius:10px;padding:8px;font-size:14px"><b>'+label+' — '+E(c.name)+'</b><br>رقم '+E(c.no)+' <small style="color:#99a">(معرّف …'+E(String(c.id||'').slice(-5))+')</small>'+(c.area?' — '+E(c.area):'')+'<br>'+(c.nid?'ق: <span dir="ltr">'+E(c.nid)+'</span><br>':'')+(c.phone?'ت: <span dir="ltr">'+E(c.phone)+'</span><br>':'')+'أفراد: '+E(c.members||'-')+' — مساعدات مسجلة: '+aid+'<br><small>'+E(String(c.created||'').slice(0,10))+'</small><br><button class="secondary" style="padding:3px 8px;margin-top:4px" data-d78o="'+E(c.id)+'">فتح الملف</button></div>'}
 function idDups(){try{return window.dedupeById?window.dedupeById(G('cases')):{removed:0}}catch(e){return {removed:0}}}
 function fixIds(){var L=G('cases'),d=idDups();if(!d.removed)return;
   if(!confirm('فيه '+d.removed+' سجل مكرّر بنفس المعرّف (نفس الحالة متسجّلة أكتر من مرة).\nهيتحتفظ بأكمل نسخة من كل حالة ويضم ليها أي مساعدات أو زيارات أو مستندات موجودة في النسخة التانية، ومفيش بيانات هتضيع.\nهنزّل نسخة احتياطية الأول. تكمل؟'))return;
   try{var js=JSON.stringify(typeof statePayload==='function'?statePayload():{cases:L}),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download='نسخة-قبل-إزالة-التكرار-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){try{a.remove()}catch(e){}},1500)}catch(e){}
   var before=L.length;L.splice.apply(L,[0,L.length].concat(d.list));try{if(typeof save==='function')save()}catch(e){}
-  D.res=null;tst('اتشالت '+(before-L.length)+' نسخة مكرّرة — الحالات دلوقتي '+L.length);renderD78()}
+  D.res=null;renderD78();persist().then(function(ok){tst(ok?'اتشالت '+(before-L.length)+' نسخة مكرّرة وثبّتت على السحابة — الحالات دلوقتي '+L.length:'الحذف ما ثبتش — راجع الرسالة')})}
 function bulkSide(w){var res=(D.res||[]).filter(function(r){return sameNo(r)&&identical(r)});
   if(!res.length){tst('مفيش أزواج مطابقة تمامًا في النتيجة');return}
   var L=G('cases'),del=[],delSet=new Set();
@@ -368,8 +377,7 @@ function bulkSide(w){var res=(D.res||[]).filter(function(r){return sameNo(r)&&id
   if(!confirm('هتحذف النسخة ('+(w==='a'?'أ':'ب')+') من '+safe.length+' حالة، وكل واحدة بيفضل منها نسخة مطابقة تمامًا.'+(skip?'\n'+skip+' حالة اتسابت لأن مفيش نسخة تانية آمنة ليها.':'')+'\nهنزّل نسخة احتياطية الأول. تكمل؟'))return;
   try{var js=JSON.stringify(typeof statePayload==='function'?statePayload():{cases:L}),b=document.createElement('a');b.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));b.download='نسخة-قبل-حذف-نسخة-'+w+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(b);b.click();setTimeout(function(){try{b.remove()}catch(e){}},1500)}catch(e){}
   var keep=L.filter(function(c){return safe.indexOf(c)<0}),n=L.length;L.splice.apply(L,[0,L.length].concat(keep));
-  try{if(typeof save==='function')save()}catch(e){}
-  D.res=null;tst('اتحذفت '+(n-L.length)+' نسخة — الحالات دلوقتي '+L.length+'. اضغط «فحص» تاني للتأكد');renderD78()}
+  D.res=null;renderD78();persist().then(function(ok){tst(ok?'اتحذفت '+(n-L.length)+' نسخة وثبّتت على السحابة — الحالات دلوقتي '+L.length+'. اضغط «فحص» تاني للتأكد':'الحذف ما ثبتش — راجع الرسالة')})}
 window.renderD78=function(){
   var h=host('d78Dup');if(!h)return;var CL={3:['مؤكد (نفس الرقم القومي)','#b71c1c'],2:['تكرار محتمل بقوة','#e65100'],1:['اسم متشابه — راجع','#8d6e00']};
   var res=(D.res||[]).filter(function(r){return (D.showNo||r.mark!=='no')&&(D.filter==='1'||r.cls>=+D.filter)});
@@ -390,7 +398,7 @@ window.renderD78=function(){
     r.mark=st||'';persist();renderD78()}
   h.querySelectorAll('[data-d78x]').forEach(function(b){b.onclick=function(){var r=res[+b.getAttribute('data-d78x')];if(!r||!sameNo(r))return;var w=b.getAttribute('data-w'),c=w==='a'?r.a:r.b,k=w==='a'?r.b:r.a;
     if(!confirm('هتحذف النسخة '+(w==='a'?'أ':'ب')+' من الحالة «'+(c.name||'')+'» (رقم '+c.no+').'+(identical(r)?'\nالنسختين مطابقتين تمامًا، فمفيش بيانات هتضيع.':'\n⚠ النسختين مش متطابقتين — راجع إن النسخة اللي هتفضل فيها كل البيانات المهمة.')+'\nتأكد إنك واخد نسخة احتياطية. تكمل؟'))return;
-    if(delCopy(c)){D.res=(D.res||[]).filter(function(x){return x.a!==c&&x.b!==c});tst('اتحذفت النسخة المكرّرة');renderD78()}}});
+    if(delCopy(c)){D.res=(D.res||[]).filter(function(x){return x.a!==c&&x.b!==c});renderD78();persist().then(function(ok){tst(ok?'اتحذفت النسخة وثبّتت على السحابة — الحالات دلوقتي '+G('cases').length:'الحذف ما ثبتش — راجع الرسالة')})}}});
   h.querySelectorAll('[data-d78n]').forEach(function(b){b.onclick=function(){setMark(+b.getAttribute('data-d78n'),'no')}});
   h.querySelectorAll('[data-d78d]').forEach(function(b){b.onclick=function(){setMark(+b.getAttribute('data-d78d'),'dup')}});
   h.querySelectorAll('[data-d78u]').forEach(function(b){b.onclick=function(){setMark(+b.getAttribute('data-d78u'),'')}});

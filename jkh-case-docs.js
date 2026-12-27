@@ -297,8 +297,28 @@
       '<div class="field"><label>المهنة</label><input id="fmJ" value="' + e(m.job || '') + '"></div><div class="field"><label>التعليم</label><input id="fmE" value="' + e(m.edu || '') + '" placeholder="مثال: الصف الثالث الابتدائي"></div>' +
       '<div class="full" style="display:flex;gap:8px"><button class="primary" id="fmOk">حفظ</button><button class="danger" id="fmNo">إلغاء</button></div></div></div>';
     document.body.appendChild(o);
+    /* تكملة تلقائية: ابن/ابنة + اسم واحد → بيتكمّل باسم الأب المسجّل في الحالة (والاسم قدامك وتقدر تعدّله) */
+    var father = String(c.husband || (!c.wife ? c.name : '') || '').trim().replace(/\s+/g, ' ');
+    var isKid = function () { var r = g('fmR').value; return r === 'ابن' || r === 'ابنة'; };
+    var oneWord = function (v) { v = String(v || '').trim(); return v !== '' && v.indexOf(' ') < 0; };
+    var hint = document.createElement('div'); hint.id = 'fmH'; hint.style.cssText = 'font-size:12px;margin-top:3px;color:#587';
+    g('fmN').parentNode.appendChild(hint);
+    var auto = { done: false };
+    function showHint() {
+      if (!isKid() || i != null) { hint.textContent = ''; return; }
+      hint.textContent = father ? 'اكتب الاسم الأول بس («محمد») وهيتكمّل باسم الأب: ' + father + ' — وتقدر تعدّله.' : 'اسم الأب/الزوج مش مسجّل في الحالة، اكتب الاسم كامل.';
+    }
+    function complete() {
+      if (i != null || !isKid() || !father) return;
+      var v = g('fmN').value.trim();
+      if (oneWord(v)) { g('fmN').value = v + ' ' + father; auto.done = true; }
+    }
+    g('fmN').onblur = complete;
+    g('fmR').onchange = function () { showHint(); complete(); };
+    showHint();
     g('fmNo').onclick = function () { o.remove(); };
     g('fmOk').onclick = function () {
+      if (!auto.done) complete();
       var name = g('fmN').value.trim(); if (!name) return alert('اكتب اسم الفرد');
       var nid = digits(g('fmI').value), nf = nidInfo(nid), age = g('fmA').value;
       var rec = { name: name, relation: g('fmR').value, nid: nid, age: age !== '' ? age : (nf ? String(nf.age) : ''), social: g('fmS').value, status: g('fmS').value, job: g('fmJ').value.trim(), edu: g('fmE').value.trim() };
