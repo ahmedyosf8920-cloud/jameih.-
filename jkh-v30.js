@@ -68,8 +68,17 @@
     var t = trash(), keep = t.filter(function (x) { return Date.now() - Date.parse(x.at) < TRASH_DAYS * DAY; });
     if (keep.length !== t.length) { ex().trash = keep; save(); }
   }
-  // حذف الحالة → السلة
+  // حذف الحالة → السلة (ممنوع على صلاحية «عرض وتسجيل + تعديل بدون حذف»)
+  function canDelCase() {
+    try { if (typeof canDeleteCase === 'function') return canDeleteCase(); } catch (e) { }
+    try {
+      var u = window.session; if (!u) return false;
+      if (u.role === 'مدير النظام') return true;
+      return Array.isArray(u.permissions) && u.permissions.indexOf('cases') >= 0;
+    } catch (e) { return false; }
+  }
   window.deleteCase = async function (id) {
+    if (!canDelCase()) return alert('ليست لديك صلاحية حذف الحالات.');
     var c = cases.find(function (x) { return x.id === id; }); if (!c) return;
     if (!confirm('حذف الحالة ' + c.name + ' رقم ' + c.no + '؟ ستنتقل إلى «سلة المحذوفات» ويمكن استرجاعها خلال ' + TRASH_DAYS + ' يومًا.')) return;
     toTrash('cases', c);

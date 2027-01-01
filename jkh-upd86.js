@@ -6,7 +6,7 @@ var $=function(i){return document.getElementById(i)};
 function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function C(){try{return (0,eval)("typeof cases!=='undefined'?cases:[]")}catch(e){return []}}
 function who(){try{return (typeof session!=='undefined'&&session&&(session.name||session.username))||''}catch(e){return ''}}
-function canEdit(){try{var u=(typeof session!=='undefined'&&session)||null;if(!u)return false;if(u.role==='مدير النظام')return true;return (u.permissions||[]).indexOf('cases')>=0}catch(e){return false}}
+function canEdit(){try{var u=(typeof session!=='undefined'&&session)||null;if(!u)return false;if(u.role==='مدير النظام')return true;return (u.permissions||[]).indexOf('cases')>=0||(u.permissions||[]).indexOf('cases_add')>=0}catch(e){return false}}
 function today(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function fmt(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+'/'+m[2]+'/'+m[1]:''}
 function round(){window.EXTRA=window.EXTRA||{};var r=window.EXTRA.upd86;return r&&r.since?r:null}

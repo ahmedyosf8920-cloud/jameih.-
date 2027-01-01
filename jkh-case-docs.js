@@ -40,6 +40,7 @@
       var a = LEG[session.role]; return !a || a.indexOf(id) >= 0;
     } catch (x) { return false; }
   }
+  function canEditCaseDocs() { return perm('cases') || perm('cases_add'); }
   function deny() { alert('ليست لديك صلاحية لهذه العملية. اطلب من مدير النظام إضافتها من «المستخدمون والصلاحيات».'); return false; }
   function needCases() { return perm('cases') || deny(); }
   function needPeople() { return perm('people') || deny(); }
@@ -326,7 +327,7 @@
   }
   function famForm(i) {
     var c = current; if (!c) return;
-    if (!perm('cases')) return deny();
+    if (!canEditCaseDocs()) return deny();
     var m = i != null ? c.family[i] : {};
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;padding:10px';
     var opt = function (a, v) { return a.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
@@ -406,7 +407,7 @@
   }
   function renderFamily() {
     var c = current, el = g('family'); if (!c || !el) return;
-    var can = perm('cases');
+    var can = canEditCaseDocs();
     el.innerHTML = '<div class="card"><h2>أفراد الأسرة (' + c.family.length + ')</h2>' + (c.family.map(function (m, i) {
       var bits = [e(m.relation || ''), ageOf(m) !== '' ? e(ageOf(m)) + ' سنة' : '', (m.social || m.status) ? e(m.social || m.status) : '', m.edu ? 'الصف: ' + e(m.edu) : '', m.job ? 'مهنة: ' + e(m.job) : ''].filter(Boolean).join(' — ');
       return '<div class="row"><div><b>' + e(m.name) + '</b><br><small>' + bits + (m.nid ? '<br>الرقم القومي: ' + e(maskN(m.nid)) : '') + '</small></div>' + (can ? '<div><button class="secondary" onclick="CaseDocs.famEdit(' + i + ')">تعديل</button> <button class="danger" onclick="removeFamily(' + i + ')">حذف</button></div>' : '') + '</div>';
