@@ -128,7 +128,7 @@
     var R = c.research || {}, info = R.info != null && R.info !== '' ? R.info : autoInfo(c), ph = phonesOf(c);
     var rows = familyRows(c);
     var body = '<div class="kv">' + kv('الاسم', c.name) + kv('رقم الحالة', c.no) + kv('اسم الزوج', c.husband) + kv('اسم الزوجة', c.wife) + kv('الحالة الاجتماعية', c.social) + kv('عدد الأفراد', c.members || rows.length) + kv('الهاتف', ph.join('  —  ')) + kv('العنوان', [c.address, c.area].filter(Boolean).join(' — ')) + '</div>' +
-      '<h3>بيانات أفراد الأسرة</h3><table><thead><tr><th>م</th><th>الاسم</th><th>الرقم القومي</th><th>الصلة</th><th>السن</th><th>الحالة الاجتماعية</th><th>المهنة</th><th>التعليم</th></tr></thead><tbody>' +
+      '<h3>بيانات أفراد الأسرة</h3><table><thead><tr><th>م</th><th>الاسم</th><th>الرقم القومي</th><th>الصلة</th><th>السن</th><th>الحالة الاجتماعية</th><th>المهنة</th><th>الصف الدراسي</th></tr></thead><tbody>' +
       rows.map(function (m, i) { return '<tr><td>' + (i + 1) + '</td><td>' + e(m.name) + '</td><td class="num">' + e(maskN(m.nid || '')) + '</td><td>' + e(m.rel || '') + '</td><td>' + e(m.age) + '</td><td>' + e(m.social) + '</td><td>' + e(m.job) + '</td><td>' + e(m.edu) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h3>معلومات عن الحالة</h3><div class="box">' + (e(info).replace(/\n/g, '<br>')) + '</div>' +
       '<h3>رأي الباحث الاجتماعي</h3><div class="box ruled">' + (R.opinion ? e(R.opinion).replace(/\n/g, '<br>') : '') + '</div>' +
@@ -301,22 +301,54 @@
   /* ---------- أفراد الأسرة: نموذج كامل ---------- */
   var REL = ['ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'جد', 'جدة', 'حفيد', 'أخرى'];
   var SOC = ['أعزب', 'متزوج', 'أرمل', 'مطلق', 'طفل'];
+  var GRADES = ['لا يدرس', 'حضانة KG1', 'حضانة KG2', 'الأول الابتدائي', 'الثاني الابتدائي', 'الثالث الابتدائي', 'الرابع الابتدائي', 'الخامس الابتدائي', 'السادس الابتدائي', 'الأول الإعدادي', 'الثاني الإعدادي', 'الثالث الإعدادي', 'الأول الثانوي', 'الثاني الثانوي', 'الثالث الثانوي', 'جامعة / معهد', 'تعليم فني', 'محو أمية'];
+  var JOBS = ['طالب', 'طالبة', 'لا يعمل', 'ربة منزل', 'عامل يومية', 'فلاح', 'موظف', 'معلم', 'مهندس', 'طبيب', 'تمريض', 'محاسب', 'تاجر', 'حرفي', 'سائق', 'أخرى'];
+  var GOV = { '01': 'القاهرة', '02': 'الإسكندرية', '03': 'بورسعيد', '04': 'السويس', '11': 'دمياط', '12': 'الدقهلية', '13': 'الشرقية', '14': 'القليوبية', '15': 'كفر الشيخ', '16': 'الغربية', '17': 'المنوفية', '18': 'البحيرة', '19': 'الإسماعيلية', '21': 'الجيزة', '22': 'بني سويف', '23': 'الفيوم', '24': 'المنيا', '25': 'أسيوط', '26': 'سوهاج', '27': 'قنا', '28': 'أسوان', '29': 'الأقصر', '31': 'البحر الأحمر', '32': 'الوادي الجديد', '33': 'مطروح', '34': 'شمال سيناء', '35': 'جنوب سيناء', '88': 'خارج الجمهورية' };
+  function govOf(n) { n = digits(n); return GOV[n.slice(7, 9)] || ''; }
+  /* الصف الدراسي المتوقع من السن (اقتراح — المستخدم يغيّره) */
+  function gradeOf(age) {
+    age = +age || 0;
+    if (age >= 6 && age <= 17) return GRADES[age - 3];
+    if (age === 4) return GRADES[1]; if (age === 5) return GRADES[2];
+    if (age >= 18 && age <= 22) return GRADES[15];
+    return '';
+  }
+  function jobOf(age) { age = +age || 0; if (!age) return ''; if (age < 6) return 'لا يعمل'; if (age <= 22) return 'طالب'; return ''; }
+  function socOf(age) { age = +age || 0; if (!age) return ''; return age < 18 ? 'طفل' : ''; }
+  function relOf(info, headAge) {
+    if (!info) return '';
+    var a = info.age;
+    if (a < 18) return info.female ? 'ابنة' : 'ابن';
+    if (headAge == null) return '';
+    if (a >= headAge + 12) return info.female ? 'أم' : 'أب';
+    if (a <= headAge - 12) return info.female ? 'ابنة' : 'ابن';
+    return info.female ? 'أخت' : 'أخ';
+  }
   function famForm(i) {
-    var c = current; if (!c) return; var m = i != null ? c.family[i] : {};
+    var c = current; if (!c) return;
+    if (!perm('cases')) return deny();
+    var m = i != null ? c.family[i] : {};
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;padding:10px';
     var opt = function (a, v) { return a.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
-    o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;width:min(560px,100%);max-height:94vh;overflow:auto"><h3 style="margin:0 0 10px">' + (i != null ? 'تعديل فرد' : 'إضافة فرد') + '</h3><div class="formgrid">' +
+    var headInfo = nidInfo(c.nid) || nidInfo(c.husbandNid) || nidInfo(c.wifeNid);
+    var headAge = headInfo ? headInfo.age : null;
+    var grades = GRADES.slice(); if (m.edu && grades.indexOf(m.edu) < 0) grades.unshift(m.edu);
+    o.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;width:min(560px,100%);max-height:94vh;overflow:auto"><h3 style="margin:0 0 4px">' + (i != null ? 'تعديل فرد' : 'إضافة فرد') + '</h3>' +
+      '<div style="font-size:12px;color:#587;margin-bottom:8px">اكتب الرقم القومي الأول: السن والحالة الاجتماعية والصف الدراسي والمهنة تتعبّى لوحدها، وصلة القرابة تطلع مقترحة — وتقدر تعدّل أي حاجة.</div><div class="formgrid">' +
+      '<div class="field full"><label>الرقم القومي</label><input id="fmI" maxlength="14" inputmode="numeric" value="' + e(m.nid || '') + '" style="direction:ltr;text-align:left"><div id="fmH" style="font-size:12px;margin-top:3px"></div></div>' +
       '<div class="field full"><label>الاسم *</label><input id="fmN" value="' + e(m.name || '') + '"></div>' +
-      '<div class="field"><label>صلة القرابة</label><select id="fmR">' + opt(REL, m.relation || 'ابن') + '</select></div><div class="field"><label>الرقم القومي</label><input id="fmI" maxlength="14" value="' + e(m.nid || '') + '"></div>' +
-      '<div class="field"><label>السن (يُحسب من الرقم القومي إن تُرك فارغًا)</label><input id="fmA" type="number" value="' + e(m.age || '') + '"></div><div class="field"><label>الحالة الاجتماعية</label><select id="fmS">' + opt(SOC, m.social || 'أعزب') + '</select></div>' +
-      '<div class="field"><label>المهنة</label><input id="fmJ" value="' + e(m.job || '') + '"></div><div class="field"><label>التعليم</label><input id="fmE" value="' + e(m.edu || '') + '" placeholder="مثال: الصف الثالث الابتدائي"></div>' +
+      '<div class="field"><label>صلة القرابة <small id="fmRt" style="color:#587"></small></label><select id="fmR">' + opt(REL, m.relation || 'ابن') + '</select></div>' +
+      '<div class="field"><label>السن <small id="fmAt" style="color:#587"></small></label><input id="fmA" type="number" min="0" max="120" value="' + e(m.age || '') + '"></div>' +
+      '<div class="field"><label>الحالة الاجتماعية</label><select id="fmS">' + opt(SOC, m.social || m.status || 'أعزب') + '</select></div>' +
+      '<div class="field"><label>الصف الدراسي</label><select id="fmE"><option value=""' + (m.edu ? '' : ' selected') + '>—</option>' + opt(grades, m.edu || '') + '</select></div>' +
+      '<div class="field full"><label>المهنة</label><input id="fmJ" list="fmJobs" value="' + e(m.job || '') + '" placeholder="اختر من القائمة أو اكتب"><datalist id="fmJobs">' + JOBS.map(function (j) { return '<option value="' + j + '">'; }).join('') + '</datalist></div>' +
       '<div class="full" style="display:flex;gap:8px"><button class="primary" id="fmOk">حفظ</button><button class="danger" id="fmNo">إلغاء</button></div></div></div>';
     document.body.appendChild(o);
     /* تكملة تلقائية: ابن/ابنة + اسم واحد → بيتكمّل باسم الأب المسجّل في الحالة (والاسم قدامك وتقدر تعدّله) */
     var father = String(c.husband || (!c.wife ? c.name : '') || '').trim().replace(/\s+/g, ' ');
     var isKid = function () { var r = g('fmR').value; return r === 'ابن' || r === 'ابنة'; };
     var oneWord = function (v) { v = String(v || '').trim(); return v !== '' && v.indexOf(' ') < 0; };
-    var hint = document.createElement('div'); hint.id = 'fmH'; hint.style.cssText = 'font-size:12px;margin-top:3px;color:#587';
+    var hint = document.createElement('div'); hint.id = 'fmN2'; hint.style.cssText = 'font-size:12px;margin-top:3px;color:#587';
     g('fmN').parentNode.appendChild(hint);
     var auto = { done: false };
     function showHint() {
@@ -328,6 +360,33 @@
       var v = g('fmN').value.trim();
       if (oneWord(v)) { g('fmN').value = v + ' ' + father; auto.done = true; }
     }
+    /* ----- التعبئة من الرقم القومي ----- */
+    var touched = { age: false, social: false, edu: false, job: false, relation: false };
+    function markTouched(k) { touched[k] = true; }
+    g('fmA').addEventListener('input', function () { markTouched('age'); g('fmAt').textContent = ''; });
+    g('fmS').addEventListener('change', function () { markTouched('social'); });
+    g('fmE').addEventListener('change', function () { markTouched('edu'); });
+    g('fmJ').addEventListener('input', function () { markTouched('job'); });
+    g('fmR').addEventListener('change', function () { markTouched('relation'); g('fmRt').textContent = ''; });
+    function nidRead(fill) {
+      var raw = digits(g('fmI').value), h = g('fmH');
+      if (!raw) { h.textContent = ''; return null; }
+      if (raw.length < 14) { h.style.color = '#777'; h.textContent = 'أدخل 14 رقم (' + raw.length + ')'; return null; }
+      var info = nidInfo(raw);
+      if (!info) { h.style.color = '#b3261e'; h.textContent = '⚠ رقم قومي غير صحيح — راجع الرقم'; return null; }
+      var gov = govOf(raw);
+      h.style.color = '#16864b';
+      h.textContent = '✔ ' + (info.female ? 'أنثى' : 'ذكر') + ' • مواليد ' + fmt(info.birth) + ' • عمر ' + info.age + (gov ? ' • ' + gov : '');
+      if (!fill) return info;
+      if (!touched.age) { g('fmA').value = String(info.age); g('fmAt').textContent = '• من الرقم القومي'; }
+      if (!touched.social) { var s = socOf(info.age); if (s) g('fmS').value = s; }
+      if (!touched.edu) { g('fmE').value = gradeOf(info.age); }
+      if (!touched.job) { g('fmJ').value = jobOf(info.age); }
+      if (!touched.relation) { var rl = relOf(info, headAge); if (rl) { g('fmR').value = rl; g('fmRt').textContent = '• مقترحة من الرقم القومي'; } }
+      return info;
+    }
+    g('fmI').addEventListener('input', function () { nidRead(true); });
+    nidRead(false);
     g('fmN').onblur = complete;
     g('fmR').onchange = function () { showHint(); complete(); };
     showHint();
@@ -337,15 +396,21 @@
       var name = g('fmN').value.trim(); if (!name) return alert('اكتب اسم الفرد');
       var nid = digits(g('fmI').value), nf = nidInfo(nid), age = g('fmA').value;
       var rec = { name: name, relation: g('fmR').value, nid: nid, age: age !== '' ? age : (nf ? String(nf.age) : ''), social: g('fmS').value, status: g('fmS').value, job: g('fmJ').value.trim(), edu: g('fmE').value.trim() };
+      if (nf) {
+        rec.gender = nf.female ? 'أنثى' : 'ذكر';
+        rec.birth = nf.birth.getFullYear() + '-' + ('0' + (nf.birth.getMonth() + 1)).slice(-2) + '-' + ('0' + nf.birth.getDate()).slice(-2);
+      }
       if (i != null) c.family[i] = Object.assign({}, c.family[i], rec); else c.family.push(rec);
       save(); o.remove(); renderDetail();
     };
   }
   function renderFamily() {
     var c = current, el = g('family'); if (!c || !el) return;
+    var can = perm('cases');
     el.innerHTML = '<div class="card"><h2>أفراد الأسرة (' + c.family.length + ')</h2>' + (c.family.map(function (m, i) {
-      return '<div class="row"><div><b>' + e(m.name) + '</b><br><small>' + e(m.relation || '') + (ageOf(m) !== '' ? ' — ' + e(ageOf(m)) + ' سنة' : '') + (m.social || m.status ? ' — ' + e(m.social || m.status) : '') + (m.job ? ' — مهنة: ' + e(m.job) : '') + (m.edu ? ' — تعليم: ' + e(m.edu) : '') + (m.nid ? '<br>الرقم القومي: ' + e(maskN(m.nid)) : '') + '</small></div><div><button class="secondary" onclick="CaseDocs.famEdit(' + i + ')">تعديل</button> <button class="danger" onclick="removeFamily(' + i + ')">حذف</button></div></div>';
-    }).join('') || '<div class="empty">لم تتم إضافة أفراد.</div>') + '<button class="primary" onclick="CaseDocs.famEdit()">+ إضافة فرد</button></div>';
+      var bits = [e(m.relation || ''), ageOf(m) !== '' ? e(ageOf(m)) + ' سنة' : '', (m.social || m.status) ? e(m.social || m.status) : '', m.edu ? 'الصف: ' + e(m.edu) : '', m.job ? 'مهنة: ' + e(m.job) : ''].filter(Boolean).join(' — ');
+      return '<div class="row"><div><b>' + e(m.name) + '</b><br><small>' + bits + (m.nid ? '<br>الرقم القومي: ' + e(maskN(m.nid)) : '') + '</small></div>' + (can ? '<div><button class="secondary" onclick="CaseDocs.famEdit(' + i + ')">تعديل</button> <button class="danger" onclick="removeFamily(' + i + ')">حذف</button></div>' : '') + '</div>';
+    }).join('') || '<div class="empty">لم تتم إضافة أفراد.</div>') + (can ? '<button class="primary" onclick="CaseDocs.famEdit()">+ إضافة فرد</button>' : '') + '</div>';
   }
 
   /* ---------- الأزرار في القائمة وفي ملف الحالة ---------- */
